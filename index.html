@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI-900 全方位題庫系統</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Custom Tailwind Configuration -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Animations */
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes zoomIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    
+    .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    .animate-slide-in { animation: slideIn 0.3s ease-out forwards; }
+    .animate-zoom-in { animation: zoomIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    
+    .markdown-body { line-height: 1.6; }
+    .markdown-body p { margin-bottom: 0.5em; }
+    .markdown-body strong { color: #581c87; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- App Container -->
+  <div id="app" class="flex-grow flex flex-col"></div>
+
+  <script>
+    // ==========================================
+    // 1. 題庫資料區域 (完整 303 題)
+    // ==========================================
+    const questionsPart1 = [
+      { id: 1, topic: "負責任的 AI", question: "一家公司開發網頁聊天機器人提供自動回答。這對業務的主要利益是？", options: ["增加銷售額", "減輕客服人員工作量", "提高產品可靠性"], answer: 1, explanation: "自動化處理常見問題可釋放人力資源，讓客服專注於複雜個案。" },
+      { id: 2, topic: "機器學習基礎", question: "在 ML 過程中，如何拆分數據？", options: ["特徵訓練，標籤評估", "隨機按行拆分訓練與評估", "標籤訓練，特徵評估", "隨機按列拆分"], answer: 1, explanation: "數據集通常按行（樣本）隨機拆分為訓練集和驗證集。" },
+      { id: 3, topic: "負責任的 AI", question: "如何確保 Automated ML 模型符合「透明度」原則？", options: ["驗證類型設為自動", "啟用「解釋最佳模型」", "主要指標設為準確度", "並發迭代設為 0"], answer: 1, explanation: "解釋功能讓黑盒模型變得可理解，幫助用戶了解特徵對結果的影響。" },
+      { id: 4, topic: "負責任的 AI", question: "異常檢測中的「預測虛假信用卡交易」屬於哪項 AI 任務？", options: ["分類", "迴歸", "異常檢測", "聚類"], answer: 2, explanation: "異常檢測用於識別與大多數數據不符的罕見事件或模式。" },
+      { id: 5, topic: "負責任的 AI", question: "AI 系統應在設計條件下運行並安全應對新情況。這符合哪項原則？", options: ["隱私與安全", "透明度", "可靠性與安全性", "公平性"], answer: 2, explanation: "這強調系統的韌性、準確性以及對非預期狀況的安全反應。" },
+      { id: 6, topic: "負責任的 AI", question: "設計系統為身障人士賦能是哪項原則的體現？", options: ["公平性", "包容性", "問責制", "透明度"], answer: 1, explanation: "包容性旨在確保技術能造福所有人，不論其背景或能力。" },
+      { id: 7, topic: "電腦視覺", question: "識別影像中物體的類別及其所在位置（座標）的任務是？", options: ["圖像分類", "物體檢測", "臉部識別", "光學字符識別"], answer: 1, explanation: "物體檢測提供類別標籤與邊界框（Bounding Box）。" },
+      { id: 8, topic: "自然語言處理", question: "從大量文本中識別關鍵詞彙和實體（如人名、地名）的任務是？", options: ["情感分析", "實體識別/關鍵短語提取", "機器翻譯", "文本摘要"], answer: 1, explanation: "實體識別（NER）能從非結構化文本中提取結構化資訊。" },
+      { id: 9, topic: "機器學習基礎", question: "預測房屋的具體售價（例如 500 萬、600 萬）屬於哪種任務？", options: ["分類", "迴歸", "聚類", "降維"], answer: 1, explanation: "當預測目標是連續數值時，使用迴歸分析。" },
+      { id: 10, topic: "負責任的 AI", question: "誰應對 AI 系統的行為和決策負責？", options: ["開發人員", "終端用戶", "機構/組織 (問責制)", "AI 本身"], answer: 2, explanation: "問責制強調設計和部署系統的人/組織需對後果負責。" },
+      { id: 11, topic: "機器學習", question: "根據消費行為將客戶自動分成數個未定義的群體，這是？", options: ["分類", "迴歸", "聚類 (Clustering)", "異常檢測"], answer: 2, explanation: "聚類是非監督式學習，用於發現數據中自然存在的群組。" },
+      { id: 12, topic: "電腦視覺", question: "從收據掃描件中提取文字內容，屬於哪種技術？", options: ["圖像分類", "語義分割", "光學字符識別 (OCR)", "實例分割"], answer: 2, explanation: "OCR 用於識別並從影像中提取印刷或手寫文字。" },
+      { id: 13, topic: "自然語言處理", question: "判斷客戶評論是「正面」還是「負面」的過程稱為？", options: ["翻譯", "情感分析", "語言識別", "實體連結"], answer: 1, explanation: "情感分析用於量化文本中的主觀情緒。" },
+      { id: 14, topic: "負責任的 AI", question: "確保 AI 系統不會因種族或性別對特定人群產生偏差，這屬於？", options: ["公平性", "透明度", "隱私", "包容性"], answer: 0, explanation: "公平性要求系統對待所有人一視同仁，避免歧視。" },
+      { id: 15, topic: "Azure AI 服務", question: "在不編寫代碼的情況下，快速建立和部署自定義機器學習模型，應使用？", options: ["Azure Machine Learning Designer", "Visual Studio Code", "Azure SQL Database", "Azure Functions"], answer: 0, explanation: "Designer 提供拖放介面進行 ML 工作流開發。" },
+      { id: 16, topic: "負責任的 AI", question: "在開發自動駕駛系統時，確保乘客和行人的生命安全符合哪項原則？", options: ["可靠性與安全性", "透明度", "問責制", "公平性"], answer: 0, explanation: "安全性是指系統在物理世界運作時不應造成傷害。" },
+      { id: 17, topic: "電腦視覺", question: "識別圖片中是否包含「腳踏車」，但不提供座標，這屬於？", options: ["圖像分類", "物體檢測", "邊緣檢測", "影像描述"], answer: 0, explanation: "圖像分類是為整張圖片分配一個標籤。" },
+      { id: 18, topic: "機器學習概念", question: "在模型訓練中，用來預測的「已知結果」列稱為？", options: ["特徵 (Features)", "標籤 (Labels)", "偏置 (Bias)", "權重 (Weights)"], answer: 1, explanation: "標籤是我們試圖預測的目標變量。" },
+      { id: 19, topic: "Azure AI Services", question: "Azure 哪項服務可用於開發、訓練和託管機器學習模型？", options: ["Azure Cognitive Search", "Azure Machine Learning", "Azure Synapse Analytics", "Azure DevOps"], answer: 1, explanation: "Azure ML 是管理整個 ML 生命週期的旗艦平台。" },
+      { id: 20, topic: "電腦視覺", question: "識別特定名人的臉部特徵並與數據庫對比，這屬於？", options: ["人臉辨識", "物體檢測", "光學字元辨識", "影像分割"], answer: 0, explanation: "Face 服務可用於偵測、識別及驗證人臉。" },
+      { id: 21, topic: "電腦視覺", question: "當您想要根據品牌標誌、知名地標對圖像進行分類時，應使用？", options: ["Computer Vision (標籤功能)", "Face", "Form Recognizer", "Language"], answer: 0, explanation: "Azure Computer Vision 服務內置了標籤、品牌檢測和地標檢測功能。" },
+      { id: 22, topic: "自然語言處理", question: "從一篇長文章中自動提取最重要的幾句話以摘要內容，這屬於？", options: ["情感分析", "關鍵短語提取", "翻譯", "摘要 (Summarization)"], answer: 3, explanation: "摘要技術能保留文本的核心意義並縮短長度。" },
+      { id: 23, topic: "自然語言處理", question: "將中文文本即時翻譯成英文，應使用哪項服務？", options: ["Language Studio", "Translator", "Speech Service", "QnA Maker"], answer: 1, explanation: "Azure Translator 是專門用於文本翻譯的服務。" },
+      { id: 24, topic: "電腦視覺", question: "您的公司需要訓練一個模型來識別自家工廠特有的產品瑕疵，應選擇？", options: ["Computer Vision (預訓練)", "Custom Vision", "Face", "Form Recognizer"], answer: 1, explanation: "Custom Vision 允許用戶上傳自己的圖像來訓練專屬的分類或檢測模型。" },
+      { id: 25, topic: "負責任的 AI", question: "提供詳細的技術文件，讓開發人員了解如何安全地集成 AI 系統，符合？", options: ["透明度", "公平性", "問責制", "包容性"], answer: 0, explanation: "透明度不僅是模型解釋，也包括系統的使用指南與限制說明。" },
+      { id: 26, topic: "機器學習", question: "自動化機器學習 (AutoML) 的主要優點是？", options: ["自動選擇最佳算法與參數", "自動收集所有原始數據", "保證 100% 的準確度", "不需要 Azure 帳戶"], answer: 0, explanation: "AutoML 幫助非專業人士快速找到表現最好的模型配置。" },
+      { id: 27, topic: "機器學習", question: "為什麼要將數據分成訓練集和測試集？", options: ["為了增加訓練次數", "為了在未見過的數據上評估模型表現", "為了減少數據存儲量", "為了自動生成標籤"], answer: 1, explanation: "測試集模擬了現實中模型會遇到的新數據，確保模型具備泛化能力。" },
+      { id: 28, topic: "電腦視覺", question: "OCR 技術可以識別以下哪種內容？", options: ["僅印刷文字", "僅手寫文字", "印刷與手寫文字", "僅圖像格式"], answer: 2, explanation: "Azure 的 OCR 引擎現在可以同時處理高品質的印刷文字與草寫的手寫文字。" },
+      { id: 29, topic: "自然語言處理", question: "情感分析服務回傳的分數通常在什麼範圍？", options: ["-1 到 1", "0 到 1", "1 到 100", "A 到 F"], answer: 1, explanation: "通常以 0.5 為中性，趨近 1 為正面，趨近 0 為負面。" },
+      { id: 30, topic: "負責任的 AI", question: "若 AI 招聘系統僅根據歷史數據偏好特定性別，這違反了？", options: ["隱私", "公平性", "可靠性", "透明度"], answer: 1, explanation: "數據偏見會導致系統產生歧視性的決策。" },
+      { id: 31, topic: "語音服務", question: "將會議錄音轉換為逐字稿，應使用哪種功能？", options: ["語音轉文字 (Speech-to-Text)", "文字轉語音", "語音翻譯", "說話者識別"], answer: 0, explanation: "語音轉文字用於將音訊流轉化為書面文本。" },
+      { id: 32, topic: "語音服務", question: "讓應用程式能用語音讀出通知內容給視障用戶，應使用？", options: ["語音轉文字", "文字轉語音 (Text-to-Speech)", "情感分析", "內容審核"], answer: 1, explanation: "文字轉語音（神經語音）可生成自然的人類語言聲音。" },
+      { id: 33, topic: "語音服務", question: "在跨國會議中，即時將演講者的語音翻譯成另一種語言輸出，屬於？", options: ["Speech Translation", "Translator", "Language Detection", "OCR"], answer: 0, explanation: "語音翻譯結合了語音識別、翻譯和語音合成技術。" },
+      { id: 34, topic: "內容審核", question: "自動識別圖片或文本中是否存在暴力、色情等不當內容，應使用？", options: ["Content Safety (舊稱 Content Moderator)", "Computer Vision", "Custom Vision", "Personalizer"], answer: 0, explanation: "Azure AI Content Safety 專門用於過濾有害或不適當的內容。" },
+      { id: 35, topic: "個人化服務", question: "根據用戶過去的行為，動態調整新聞網站上的推薦內容順序，應使用？", options: ["Personalizer", "Language Service", "Bot Service", "Search"], answer: 0, explanation: "Personalizer 使用強化學習來提供符合用戶偏好的排序建議。" },
+      { id: 36, topic: "機器學習", question: "當預測結果為「是/否」、「垃圾郵件/非垃圾郵件」時，應使用？", options: ["線性迴歸", "邏輯迴歸 (或分類)", "聚類", "主成分分析"], answer: 1, explanation: "這屬於分類任務，邏輯迴歸常用於二元分類。" },
+      { id: 37, topic: "電腦視覺", question: "分析商店監視器影像以計算店內的人流量與動線，應使用？", options: ["Spatial Analysis (空間分析)", "Face Recognition", "Image Tagging", "OCR"], answer: 0, explanation: "Computer Vision 的空間分析功能可偵測人在空間中的移動與停留。" },
+      { id: 38, topic: "自然語言處理", question: "自動判斷一段文字是用德文還是法文寫的，這屬於？", options: ["語言檢測 (Language Detection)", "情感分析", "關鍵短語提取", "實體連結"], answer: 0, explanation: "語言檢測功能可識別多達 100 多種語言。" },
+      { id: 39, topic: "對話式 AI", question: "Azure Bot Service 允許將機器人發布到以下哪些頻道？", options: ["僅網頁", "僅 Teams", "網頁、Teams、Slack、Facebook 等多渠道", "僅 Email"], answer: 2, explanation: "Bot Service 提供多渠道連接功能，讓機器人無處不在。" },
+      { id: 40, topic: "機器學習", question: "在訓練模型前，手動為圖片標註「貓」或「狗」的過程稱為？", options: ["數據標籤 (Data Labeling)", "特徵提取", "超參數調優", "部署"], answer: 0, explanation: "標籤是監督式學習中告訴模型正確答案的過程。" },
+      { id: 41, topic: "負責任的 AI", question: "當 AI 診斷系統出錯時，必須有明確的機制能找出原因並修正。這體現了？", options: ["問責制", "可靠性", "公平性", "隱私"], answer: 0, explanation: "問責制要求對系統的結果負責，並具備修復與審核的機制。" },
+      { id: 42, topic: "Azure ML", question: "在 Azure ML 中，提供執行腳本和代碼所需的運算資源稱為？", options: ["運算執行個體 (Compute Instance)", "資料資產", "環境", "模型"], answer: 0, explanation: "運算執行個體是雲端中的開發工作站。" },
+      { id: 43, topic: "Azure ML", question: "在 Azure ML 中，管理數據存儲與版本控制的功能是？", options: ["資料資產 (Data Assets)", "管線 (Pipelines)", "端點 (Endpoints)", "元件"], answer: 0, explanation: "資料資產讓數據在多個實驗中可重複利用且易於追蹤。" },
+      { id: 44, topic: "電腦視覺", question: "識別照片中的人是否戴眼鏡、是否有笑容，應使用？", options: ["Face API", "Custom Vision", "OCR", "Object Detection"], answer: 0, explanation: "Face 服務可以提取臉部屬性，如情緒、配件、年齡估計等。" },
+      { id: 45, topic: "文檔 AI", question: "從大量的發票中自動提取金額、日期和供應商名稱，應使用？", options: ["Document Intelligence (前稱 Form Recognizer)", "Language Service", "Translator", "Video Indexer"], answer: 0, explanation: "Document Intelligence 專門用於提取表單和文檔中的結構化數據。" },
+      { id: 46, topic: "負責任的 AI", question: "誰應該為 AI 驅動的自動駕駛汽車造成的事故承擔法律責任？", options: ["AI 軟體本身", "受害者", "汽車製造商或開發公司", "互聯網提供商"], answer: 2, explanation: "根據問責制原則，法律責任歸屬於開發、擁有或操作系統的法律實體。" },
+      { id: 47, topic: "機器學習", question: "模型在訓練數據上表現完美，但在新數據上表現極差，這稱為？", options: ["欠擬合 (Underfitting)", "過擬合 (Overfitting)", "數據偏差", "正常泛化"], answer: 1, explanation: "過擬合是指模型過度學習了訓練數據中的雜訊。" },
+      { id: 48, topic: "電腦視覺", question: "在足球比賽影像中標記出所有球員和足球的精確框位，這屬於？", options: ["圖像分類", "物體檢測 (Object Detection)", "影像描述", "光學字元辨識"], answer: 1, explanation: "物體檢測負責標記多個物件及其邊界。" },
+      { id: 49, topic: "自然語言處理", question: "識別「2023年10月10日」為一個日期類型，這屬於？", options: ["命名實體識別 (NER)", "情感分析", "關鍵短語提取", "語言檢測"], answer: 0, explanation: "NER 可將文本中的實體分類為日期、時間、人物、地點等。" },
+      { id: 50, topic: "Azure AI", question: "如果您想一次存取多個 AI 服務（如語言、視覺、語音），應建立哪種資源？", options: ["Azure AI 服務 (多服務資源)", "Azure Machine Learning", "Azure Functions", "Azure Storage"], answer: 0, explanation: "多服務資源允許使用單一金鑰和端點來存取多項 AI 能力，簡化管理。" }
+    ];
+
+    const questionsPart2 = [
+      { id: 51, topic: "Azure ML 工作區", question: "在 Azure Machine Learning 中，用於存儲連接資訊（如連接字串）到 Azure 存儲服務的對象是？", options: ["資料資產 (Data Assets)", "資料夾 (Folders)", "資料夾 (Datastores)", "運算資源"], answer: 2, explanation: "資料夾 (Datastores) 安全地儲存連接資訊，讓您無需在腳本中寫死認證資訊。" },
+      { id: 52, topic: "機器學習評估", question: "哪項指標最適合衡量迴歸模型中，預測值與實際值之間的平均絕對誤差？", options: ["準確度 (Accuracy)", "平均絕對誤差 (MAE)", "精確度 (Precision)", "召回率 (Recall)"], answer: 1, explanation: "MAE (Mean Absolute Error) 是衡量迴歸模型誤差最直觀的指標之一。" },
+      { id: 53, topic: "機器學習評估", question: "如果您希望迴歸模型的預測誤差對極端值更為敏感（懲罰較大），應觀察哪項指標？", options: ["MAE", "均方根誤差 (RMSE)", "R 平方 (R-squared)", "精確度"], answer: 1, explanation: "RMSE 透過平方誤差來放大較大誤差的權重，對異常值更敏感。" },
+      { id: 54, topic: "機器學習評估", question: "在分類模型中，預測為「正」且實際也為「正」的樣本佔所有「預測為正」樣本的比例稱為？", options: ["精確度 (Precision)", "召回率 (Recall)", "F1 分數", "準確度"], answer: 0, explanation: "精確度關注的是：在所有被模型判定為正確的結果中，有多少是真的正確的。" },
+      { id: 55, topic: "機器學習評估", question: "在醫療篩檢中，我們最希望不漏掉任何一個病人，這時應優先提高哪項指標？", options: ["精確度", "召回率 (Recall)", "準確度", "模型大小"], answer: 1, explanation: "召回率（也稱敏感度）關注的是：在所有實際為正的樣本中，模型抓到了多少。" },
+      { id: 56, topic: "Azure ML 資源", question: "在 Azure Machine Learning 設計工具中，哪種運算資源適合用於開發和調試腳本？", options: ["運算執行個體 (Compute Instance)", "運算叢集 (Compute Cluster)", "推斷叢集", "連接的運算"], answer: 0, explanation: "運算執行個體就像雲端中的個人工作站，適合開發、筆記本編寫和調試。" },
+      { id: 57, topic: "Azure ML 資源", question: "對於需要大規模平行處理數據的訓練作業，應使用哪種資源？", options: ["運算執行個體", "運算叢集 (Compute Cluster)", "本地電腦", "單核心虛擬機"], answer: 1, explanation: "運算叢集可以根據負載自動擴展節點，適合大規模訓練。" },
+      { id: 58, topic: "負責任的 AI", question: "在訓練 AI 模型之前，從數據中刪除種族、性別等敏感特徵是為了符合哪項原則？", options: ["公平性 (Fairness)", "透明度", "可靠性", "問責制"], answer: 0, explanation: "減少數據偏見是確保 AI 公平對待所有群體的關鍵步驟。" },
+      { id: 59, topic: "負責任的 AI", question: "Azure 的「差異化隱私 (Differential Privacy)」技術主要保護的是？", options: ["個人原始數據不被洩露", "模型運行速度", "算法的專利權", "伺服器的物理安全"], answer: 0, explanation: "差異化隱私透過加入雜訊，確保無法從統計結果中推導出特定個人的資料。" },
+      { id: 60, topic: "負責任的 AI", question: "向用戶明確說明系統為何會拒絕其貸款申請，這是哪項原則的體現？", options: ["透明度 (Transparency)", "包容性", "公平性", "問責制"], answer: 0, explanation: "透明度要求系統的決策過程對人類而言是可理解、可解釋的。" },
+      { id: 61, topic: "電腦視覺", question: "Video Indexer 可以執行以下哪項任務？", options: ["提取說話者的語氣", "自動生成影片摘要標籤", "識別影片中的名人", "以上皆是"], answer: 3, explanation: "Video Indexer 是一個綜合性的視聽分析服務，可提取多維度的元數據。" },
+      { id: 62, topic: "電腦視覺", question: "如果您需要為圖片中的每個像素分配一個類別（如：這是草地、這是道路），這屬於？", options: ["物體檢測", "語義分割 (Semantic Segmentation)", "圖像分類", "OCR"], answer: 1, explanation: "語義分割精細到像素級別的分類，常用於自動駕駛環境感知。" },
+      { id: 63, topic: "自然語言處理", question: "Language 服務中的「實體連結 (Entity Linking)」功能是指？", options: ["翻譯文本", "從維基百科等知識庫中識別並連結實體", "檢查拼寫錯誤", "判斷語氣"], answer: 1, explanation: "實體連結不僅識別實體，還能將其與外部權威資料庫的條目關聯。" },
+      { id: 64, topic: "自然語言處理", question: "CLU (對話語言理解) 的主要組成部分包括意圖 (Intents) 和？", options: ["實體 (Entities)", "標籤", "特徵", "層級"], answer: 0, explanation: "意圖代表用戶想做什麼（如：訂機票），實體代表相關細節（如：去台北）。" },
+      { id: 65, topic: "Azure AI 服務", question: "Azure OpenAI 服務提供的主要模型家族包括？", options: ["GPT-4, DALL-E, Embeddings", "ResNet, VGG", "BERT, T5", "YOLO, SSD"], answer: 0, explanation: "Azure OpenAI 整合了 OpenAI 的先進生成式 AI 模型。" },
+      { id: 66, topic: "生成式 AI", question: "在使用生成式 AI 時，透過設計指令來引導模型輸出高品質結果的技術稱為？", options: ["提示工程 (Prompt Engineering)", "超參數調優", "特徵工程", "數據清洗"], answer: 0, explanation: "提示工程是與大型語言模型互動的核心技能。" },
+      { id: 67, topic: "負責任的 AI", question: "在生成式 AI 中，模型產生看似真實但完全錯誤或無根據的資訊，這現象稱為？", options: ["過擬合", "幻覺 (Hallucinations)", "偏差", "漂移"], answer: 1, explanation: "幻覺是目前大型語言模型面臨的主要挑戰之一。" },
+      { id: 68, topic: "電腦視覺", question: "如果您需要識別圖片中的「可口可樂」標誌，最簡單的方法是使用？", options: ["Computer Vision (Brand Detection)", "OCR", "Face", "Spatial Analysis"], answer: 0, explanation: "Azure Computer Vision 內置了數千個知名品牌的檢測能力。" },
+      { id: 69, topic: "對話式 AI", question: "QnA Maker (現整合於 Language Service) 主要用於？", options: ["從 FAQ 文件生成問答對", "語音識別", "圖像分類", "翻譯"], answer: 0, explanation: "它可以快速將靜態文檔轉化為可互動的問答知識庫。" },
+      { id: 70, topic: "機器學習概念", question: "在非監督式學習中，模型如何學習？", options: ["透過已標記的標籤", "透過尋找數據中的隱藏模式 (無標籤)", "透過用戶的反饋", "透過預定義的規則"], answer: 1, explanation: "非監督式學習不需要預先定義好的答案，而是自行發現群組。" },
+      { id: 71, topic: "Azure ML Designer", question: "在 Designer 中，哪一個模組可以用來處理缺失值？", options: ["Clean Missing Data", "Split Data", "Score Model", "Normalize Data"], answer: 0, explanation: "Clean Missing Data 模組提供替換、刪除或插值缺失值的功能。" },
+      { id: 72, topic: "Azure ML Designer", question: "要將模型從訓練環境部署到生產環境，首先需要建立？", options: ["即時推斷管線 (Real-time Inference Pipeline)", "另一個訓練管線", "SQL 數據庫", "GitHub 存儲庫"], answer: 0, explanation: "推斷管線移除了訓練模組，並添加了 Web 服務輸入/輸出。" },
+      { id: 73, topic: "負責任的 AI", question: "確保所有用戶（不論是否有障礙）都能使用您的 AI 應用程序，這體現了？", options: ["包容性 (Inclusiveness)", "可靠性", "公平性", "透明度"], answer: 0, explanation: "包容性旨在消除技術障礙，讓所有人受惠。" },
+      { id: 74, topic: "Azure AI", question: "Azure AI 內容安全服務中的「嚴重性層級」主要針對？", options: ["有害內容的嚴重程度", "模型的準確度", "網路延遲", "存儲成本"], answer: 0, explanation: "它將仇恨言論、性、暴力和自殘等內容分為不同的嚴重程度。" },
+      { id: 75, topic: "Azure AI 搜尋", question: "哪項服務能自動從非結構化數據中提取知識並建立可搜索的索引？", options: ["Azure AI Search", "Azure Storage", "Azure SQL", "Azure Functions"], answer: 0, explanation: "Azure AI Search 結合了 AI 技能（如 OCR、實體識別）來豐富索引內容。" },
+      { id: 76, topic: "機器學習", question: "監督式學習主要分為哪兩大類？", options: ["分類與迴歸", "聚類與降維", "訓練與測試", "視覺與語言"], answer: 0, explanation: "根據預測目標是類別還是數值，分為分類與迴歸。" },
+      { id: 77, topic: "自然語言處理", question: "分析一段文字後回傳其情緒極性（正面、負面、中性、混合），應選？", options: ["Sentiment Analysis", "Key Phrase Extraction", "Entity Recognition", "Language Detection"], answer: 0, explanation: "情感分析可以分析文檔、句子甚至評分級別的情緒。" },
+      { id: 78, topic: "負責任的 AI", question: "提供詳細的模型訓練元數據與限制說明的「模型卡 (Model Cards)」支持哪項原則？", options: ["透明度", "公平性", "包容性", "可靠性"], answer: 0, explanation: "透明度不僅關於代碼，也關於如何向使用者傳達模型的預期用途與邊界。" },
+      { id: 79, topic: "電腦視覺", question: "用於檢測圖像中是否有特定物體出現在特定區域並觸發警報，應選？", options: ["Object Detection", "Image Classification", "Facial Attributes", "Color Detection"], answer: 0, explanation: "物體檢測可以確定物體的位置與範圍。" },
+      { id: 80, topic: "Azure ML", question: "在 AutoML 中，您可以限制訓練的時間長度，這稱為？", options: ["結束準則 (Exit Criterion)", "主要指標", "並發限制", "特徵化"], answer: 0, explanation: "結束準則幫助控制預算與資源，如設置「小時」上限。" },
+      { id: 81, topic: "機器學習", question: "「特徵化 (Featurization)」在 AutoML 中的作用是？", options: ["自動預處理數據並提取新特徵", "刪除所有數據", "手動標記數據", "將模型導出為 PDF"], answer: 0, explanation: "它包含缺失值填充、編碼、特徵缩放等自動化步驟。" },
+      { id: 82, topic: "語音服務", question: "哪種語音合成技術可以讓聲音聽起來像特定的品牌代言人？", options: ["自定義神經語音 (Custom Neural Voice)", "標準語音", "文字轉語音", "語音轉文字"], answer: 0, explanation: "自定義神經語音允許使用專屬音訊訓練高度擬真的語音模型。" },
+      { id: 83, topic: "負責任的 AI", question: "在設計 AI 系統時，應確保數據的獲取和存儲符合 GDPR，這符合？", options: ["隱私與安全性 (Privacy and Security)", "透明度", "問責制", "公平性"], answer: 0, explanation: "隱私保護是負責任 AI 的核心支柱，必須遵守相關法規。" },
+      { id: 84, topic: "電腦視覺", question: "自動從身份證照片中提取姓名、身分證號碼，應使用？", options: ["Document Intelligence (ID prebuilt)", "Computer Vision", "Custom Vision", "Face"], answer: 0, explanation: "Document Intelligence 提供針對身分證件優化的預置模型。" },
+      { id: 85, topic: "Azure AI 服務", question: "您希望在應用程式中加入「聽取並執行指令」的功能，應選？", options: ["Speech (Speech-to-Text) + Language (CLU)", "OCR + Translator", "Face + Form Recognizer", "Search + Video Indexer"], answer: 0, explanation: "語音識別轉化文字後，再交由對話語言理解解析意圖。" },
+      { id: 86, topic: "機器學習", question: "在迴歸模型中，R 平方 (R-squared) 的值越接近 1 代表？", options: ["模型擬合效果越好", "模型誤差越大", "模型訓練越慢", "數據越少"], answer: 0, explanation: "R 平方代表模型解釋數據變異性的能力，越接近 1 越好。" },
+      { id: 87, topic: "機器學習", question: "混淆矩陣 (Confusion Matrix) 主要用於評估？", options: ["分類模型", "迴歸模型", "聚類模型", "數據庫速度"], answer: 0, explanation: "混淆矩陣展示了實際類別與預測類別之間的對應關係。" },
+      { id: 88, topic: "負責任的 AI", question: "AI 模型因為訓練數據中存在歷史偏見而歧視特定族群，這屬於？", options: ["數據偏見 (Data Bias)", "代碼錯誤", "網路攻擊", "硬體限制"], answer: 0, explanation: "垃圾進，垃圾出。如果訓練數據不公平，模型也會不公平。" },
+      { id: 89, topic: "自然語言處理", question: "識別文本中的 PII (個人身分資訊) 並進行遮蓋，是哪項服務的能力？", options: ["Language Service (PII Detection)", "Translator", "OCR", "Personalizer"], answer: 0, explanation: "PII 偵測可識別敏感資訊如電話、Email、地址並協助去識別化。" },
+      { id: 90, topic: "對話式 AI", question: "Azure AI Bot Service 的開發者可以使用哪種工具進行視覺化開發？", options: ["Bot Framework Composer", "Excel", "Photoshop", "Notepad"], answer: 0, explanation: "Composer 是一個圖形化設計器，用於構建複雜的對話流。" },
+      { id: 91, topic: "電腦視覺", question: "影像描述 (Image Captioning) 的功能是？", options: ["為圖片自動生成一段文字描述", "檢測圖片邊界", "識別名人臉部", "提取文字"], answer: 0, explanation: "它可以根據圖片內容生成完整的人類可讀句子。" },
+      { id: 92, topic: "Azure ML", question: "在 Azure ML 實驗中，追蹤不同的參數設置和結果的過程稱為？", options: ["作業 (Jobs/Runs) 記錄", "數據標籤", "環境配置", "硬體監控"], answer: 0, explanation: "Jobs 記錄了每次訓練的配置、代碼版本和輸出指標。" },
+      { id: 93, topic: "負責任的 AI", question: "對所有用戶進行 A/B 測試，確保新算法不會對弱勢群體產生負面影響，這體現了？", options: ["公平性", "可靠性", "透明度", "包容性"], answer: 0, explanation: "嚴格的驗證與測試是確保系統公平運行的必要手段。" },
+      { id: 94, topic: "機器學習", question: "在數據集中，用於特徵化並參與計算的列稱為？", options: ["特徵 (Features)", "標籤 (Labels)", "行 (Rows)", "主鍵"], answer: 0, explanation: "特徵是影響預測結果的輸入變量。" },
+      { id: 95, topic: "機器學習", question: "如果模型在訓練集和測試集上的表現都非常差，這通常是？", options: ["欠擬合 (Underfitting)", "過擬合 (Overfitting)", "數據太多", "算力太強"], answer: 0, explanation: "欠擬合代表模型過於簡單，無法捕捉數據中的基本趨勢。" },
+      { id: 96, topic: "Azure AI", question: "建立 Azure AI 資源時，哪種定價層提供免費的基本額度？", options: ["F0", "S0", "P1", "Premium"], answer: 0, explanation: "F0 通常代表 Free 級別，適合開發測試。" },
+      { id: 97, topic: "自然語言處理", question: "哪種技術可以幫助用戶將文本摘要並總結成幾點關鍵點？", options: [" extractive/abstractive summarization", "OCR", "Image Tagging", "Entity Linking"], answer: 0, explanation: "摘要技術可分為提取式與生成式。" },
+      { id: 98, topic: "Azure ML", question: "Designer 中的「管線 (Pipeline)」是指什麼？", options: ["一系列順序執行的數據處理與 ML 步驟", "一根物理導管", "網路傳輸協定", "資料庫表"], answer: 0, explanation: "管線封裝了從數據輸入、處理到訓練的完整邏輯流。" },
+      { id: 99, topic: "負責任的 AI", question: "AI 系統開發者必須能夠向利益相關者解釋系統出錯的原因，這屬於？", options: ["透明度與問責制", "隱私", "包容性", "成本控制"], answer: 0, explanation: "透明度讓過程清晰，問責制讓責任明確。" },
+      { id: 100, topic: "機器學習", question: "哪種機器學習任務可以根據過去的銷售數據預測未來一週的銷量？", options: ["預測 (Forecasting / Regression)", "分類", "聚類", "異常檢測"], answer: 0, explanation: "時間序列預測是迴歸分析的一個特殊變體，用於預測隨時間變化的數值。" }
+    ];
+
+    const questionsPart3 = [
+      { id: 101, topic: "電腦視覺", question: "您想開發一個應用程序來檢測路面上是否有坑洞。您應該使用哪種服務？", options: ["圖像分類", "Custom Vision (物體檢測)", "Face", "OCR"], answer: 1, explanation: "Custom Vision 允許您訓練一個專門識別特定缺陷（如坑洞）的模型。" },
+      { id: 102, topic: "電腦視覺", question: "哪項功能可以從圖片中識別出「巴黎鐵塔」並給出地理坐標？", options: ["Landmark Detection (Computer Vision)", "Object Detection", "Image Tagging", "Face Recognition"], answer: 0, explanation: "Computer Vision 具有專門的地標檢測功能。" },
+      { id: 103, topic: "電腦視覺", question: "空間分析 (Spatial Analysis) 主要用於？", options: ["識別照片中的文字", "監測零售店內的人流移動與社交距離", "將圖片翻譯成德文", "識別名人"], answer: 1, explanation: "空間分析是 Computer Vision 的一項功能，用於實時分析影片流中人的移動。" },
+      { id: 104, topic: "電腦視覺", question: "在識別手寫支票上的金額時，最準確的服務是？", options: ["Computer Vision (OCR)", "Face API", "Custom Vision", "Content Moderator"], answer: 0, explanation: "OCR 專門用於提取印刷或手寫文本。" },
+      { id: 105, topic: "負責任的 AI", question: "確保所有人都能從技術中受益，無論其位置或能力如何。這體現了哪項原則？", options: ["包容性 (Inclusiveness)", "可靠性", "透明度", "問責制"], answer: 0, explanation: "包容性旨在賦能每個人，尤其是被忽視的人群。" },
+      { id: 106, topic: "Azure ML", question: "模型訓練完成後，您可以將其部署為？", options: ["即時端點 (Real-time Endpoint)", "資料夾", "運算叢集", "實驗"], answer: 0, explanation: "部署為端點讓應用程式可以透過 API 呼叫模型。" },
+      { id: 107, topic: "機器學習概念", question: "「聚類 (Clustering)」屬於哪類機器學習？", options: ["監督式學習", "非監督式學習", "強化學習", "半監督學習"], answer: 1, explanation: "聚類是在沒有預先標註數據的情況下尋找結構。" },
+      { id: 108, topic: "負責任的 AI", question: "提供具備法律效力的隱私政策，並讓用戶控制自己的數據使用。這體現了？", options: ["隱私與安全性", "公平性", "透明度", "問責制"], answer: 0, explanation: "隱私權與安全性確保數據受到保護且用戶有控制權。" },
+      { id: 109, topic: "Azure AI", question: "哪種 Azure AI 服務可用於識別圖像中的有害內容？", options: ["Azure AI Content Safety", "Azure AI Search", "Translator", "Speech"], answer: 0, explanation: "Content Safety 用於偵測不當、暴力或仇恨言論影像與文字。" },
+      { id: 110, topic: "電腦視覺", question: "臉部分析服務中的「屬性」可以包括？", options: ["年齡、性別、笑容、眼鏡", "身份證號碼", "銀行帳戶", "家庭住址"], answer: 0, explanation: "Face 服務可以提取多種臉部屬性特徵。" },
+      { id: 111, topic: "機器學習", question: "在 AutoML 中，主要指標 (Primary Metric) 的作用是？", options: ["確定哪個模型最成功", "減少數據大小", "加速訓練速度", "自動生成標籤"], answer: 0, explanation: "主要指標是評估與比較不同實驗結果的基準。" },
+      { id: 112, topic: "機器學習", question: "在構建回歸模型時，應選擇哪種主要指標？", options: ["Spearman correlation", "Accuracy", "Precision", "Recall"], answer: 0, explanation: "相關性指標適用於衡量預測值與實際值之間的線性關係（迴歸）。" },
+      { id: 113, topic: "Azure ML", question: "Azure Machine Learning 工作區包含下列哪項？", options: ["模型、數據、計算資源", "僅 Office 文檔", "僅 SQL 查詢", "硬體伺服器機房"], answer: 0, explanation: "工作區是組織、管理所有 ML 資產的集中場所。" },
+      { id: 114, topic: "負責任的 AI", question: "向非技術用戶解釋 AI 的運作方式，這有助於提高？", options: ["透明度", "問責制", "安全性", "成本效能"], answer: 0, explanation: "透明度讓 AI 對一般大眾而言是可理解的。" },
+      { id: 115, topic: "自然語言處理", question: "將口述的會議內容即時轉換成不同語言，結合了哪些服務？", options: ["Speech + Translator", "OCR + Face", "Search + Bot", "Form Recognizer + Vision"], answer: 0, explanation: "語音轉文字後接翻譯服務。" },
+      { id: 116, topic: "語音服務", question: "「語音合成」是指？", options: ["文字轉語音 (TTS)", "語音轉文字 (STT)", "語音識別", "噪音消除"], answer: 0, explanation: "語音合成是讓電腦讀出文字內容。" },
+      { id: 117, topic: "自然語言處理", question: "識別文檔中出現的所有地名，這是哪項功能？", options: ["Entity Recognition", "Sentiment Analysis", "Summarization", "Translation"], answer: 0, explanation: "實體識別可標註出地理位置類型。" },
+      { id: 118, topic: "電腦視覺", question: "檢測圖像中各個物體的邊界框，這屬於？", options: ["物體檢測", "圖像分類", "圖像標記", "OCR"], answer: 0, explanation: "物體檢測提供物體具體位置。" },
+      { id: 119, topic: "對話式 AI", question: "哪種服務提供了開發聊天機器人的核心框架？", options: ["Azure Bot Service", "Azure SQL", "Azure Storage", "Azure Functions"], answer: 0, explanation: "Bot Service 提供管理與連接機器人到頻道的服務。" },
+      { id: 120, topic: "機器學習", question: "在 Azure ML Designer 中，如果要組合兩個數據集，應使用？", options: ["Join Data", "Split Data", "Clean Data", "Score Model"], answer: 0, explanation: "Join Data 根據關鍵列合併數據集。" },
+      { id: 121, topic: "機器學習評估", question: "分類模型的「精確度」是指？", options: ["預測為正且實際為正佔預測為正的比例", "預測為正且實際為正佔實際為正的比例", "模型訓練速度", "模型總行數"], answer: 0, explanation: "精確度衡量模型判定為正確的樣本中有多少是真的正確。" },
+      { id: 122, topic: "機器學習", question: "如果您的模型偏向於某個特定種族，這是哪種偏見的例子？", options: ["公平性偏見", "可靠性問題", "安全漏洞", "透明度缺失"], answer: 0, explanation: "對特定群體不公平對待是典型的公平性問題。" },
+      { id: 123, topic: "Azure AI", question: "Azure AI 服務的多服務資源共用？", options: ["單一金鑰和端點", "多個訂閱", "不同的定價層", "不同的物理位置"], answer: 0, explanation: "多服務資源簡化了對視覺、語言等多種服務的管理。" },
+      { id: 124, topic: "電腦視覺", question: "識別影片中某人出現的分鐘數，應使用？", options: ["Video Indexer", "Computer Vision (OCR)", "Custom Vision", "Face API"], answer: 0, explanation: "Video Indexer 具備強大的時序人臉追蹤與識別功能。" },
+      { id: 125, topic: "負責任的 AI", question: "向用戶揭示他們正在與 AI 互動而非真人。這符合？", options: ["透明度 (Transparency)", "包容性", "公平性", "可靠性"], answer: 0, explanation: "誠實透明是負責任 AI 的核心要素。" },
+      { id: 126, topic: "機器學習", question: "監督式學習中，模型試圖找出輸入與下列哪項之間的關係？", options: ["已知標籤", "隱藏結構", "無序雜訊", "隨機數"], answer: 0, explanation: "監督式學習需要明確的訓練目標（標籤）。" },
+      { id: 127, topic: "自然語言處理", question: "哪項功能可以用於分析文檔的語法結構（詞性標註）？", options: ["Syntax Analysis / Tagging", "Translation", "OCR", "Image Tagging"], answer: 0, explanation: "語言服務可以識別名詞、動詞等詞性。" },
+      { id: 128, topic: "文檔分析", question: "Document Intelligence 可以自動識別表格結構嗎？", options: ["可以", "不可以", "僅能識別圖片", "僅能識別 PDF"], answer: 0, explanation: "它可以提取表格數據、鍵值對和選框。" },
+      { id: 129, topic: "負責任的 AI", question: "在設計 AI 系統時考慮兒童的使用安全，符合？", options: ["可靠性與安全性", "問責制", "公平性", "透明度"], answer: 0, explanation: "安全性保護用戶免受潛在傷害。" },
+      { id: 130, topic: "Azure AI", question: "Azure AI Search 中，「技能集 (Skillsets)」的作用是？", options: ["在索引過程中豐富數據內容", "降低搜尋成本", "加速網路連線", "手動備份數據"], answer: 0, explanation: "技能集調用 AI 模型來提取額外資訊（如 OCR 或實體）。" },
+      { id: 131, topic: "自然語言處理", question: "識別一段文字是中文還是日文，這屬於？", options: ["語言檢測", "文本摘要", "實體識別", "情感分析"], answer: 0, explanation: "Language detection 識別書面語言。" },
+      { id: 132, topic: "機器學習", question: "在模型評估中，ROC 曲線下方的區域稱為？", options: ["AUC", "MAE", "RMSE", "R2"], answer: 0, explanation: "AUC (Area Under Curve) 用於評估分類器的性能，越接近 1 越好。" },
+      { id: 133, topic: "負責任的 AI", question: "開發團隊應對系統造成的負面影響負責。這體現了？", options: ["問責制 (Accountability)", "公平性", "透明度", "隱私"], answer: 0, explanation: "問責制確保有人對 AI 的行為後果承擔責任。" },
+      { id: 134, topic: "電腦視覺", question: "Custom Vision 支持哪兩類模型訓練？", options: ["分類與物體檢測", "迴歸與聚類", "翻譯與語音", "文字與數據"], answer: 0, explanation: "Custom Vision 專注於影像的自定義分類與定位。" },
+      { id: 135, topic: "機器學習", question: "數據過濾和缺失值處理屬於 ML 流程中的哪一環節？", options: ["數據預處理", "模型訓練", "模型部署", "模型評估"], answer: 0, explanation: "在餵給模型訓練前必須先清理數據。" },
+      { id: 136, topic: "Azure ML", question: "您可以通過哪種工具以拖放方式構建模型？", options: ["Designer", "Notebooks", "CLI", "VS Code"], answer: 0, explanation: "Designer 是可視化的工作流設計工具。" },
+      { id: 137, topic: "電腦視覺", question: "Azure AI 視覺服務中的「標籤 (Tagging)」功能可以識別？", options: ["影像中的物體、景觀和動作", "文件內容", "所有說話者", "具體編程代碼"], answer: 0, explanation: "標籤提供影像內容的關鍵詞。" },
+      { id: 138, topic: "自然語言處理", question: "在情感分析中，如果結果是「Mixed」，代表？", options: ["同時包含正面與負面情緒", "沒有任何情緒", "語言不支援", "數據損壞"], answer: 0, explanation: "混合情感代表句子中正負情緒比例相近。" },
+      { id: 139, topic: "負責任的 AI", question: "防止 AI 系統被用於未經授權的監視，體現了？", options: ["隱私與安全性", "問責制", "透明度", "公平性"], answer: 0, explanation: "保護公民免受濫用監控是隱私權的重要部分。" },
+      { id: 140, topic: "Azure AI", question: "哪種服務可以自動過濾聊天室中的冒犯性語言？", options: ["Azure AI Content Safety", "Translator", "Custom Vision", "Azure ML"], answer: 0, explanation: "內容安全服務可偵測不當文字內容。" },
+      { id: 141, topic: "電腦視覺", question: "識別圖片中「一隻紅色的狗」，這結合了哪些能力？", options: ["分類 (狗) + 屬性檢測 (紅色)", "OCR", "翻譯", "語音"], answer: 0, explanation: "視覺服務可以識別物件及其顏色等特徵。" },
+      { id: 142, topic: "機器學習", question: "在迴歸模型中，如果預測誤差非常大，RMSE 的值會？", options: ["變大", "變小", "不變", "歸零"], answer: 0, explanation: "RMSE 是誤差的指標，誤差越大，值越高。" },
+      { id: 143, topic: "Azure ML", question: "哪種資源可用於在不訓練的情況下測試已部署的模型？", options: ["預測端點", "訓練管線", "資料集", "虛擬機"], answer: 0, explanation: "端點是用於消費模型結果的接口。" },
+      { id: 144, topic: "負責任的 AI", question: "在設計 AI 介面時考慮到色盲人士，符合？", options: ["包容性", "可靠性", "透明度", "問責制"], answer: 0, explanation: "這確保所有人群都能無障礙使用系統。" },
+      { id: 145, topic: "自然語言處理", question: "Translator 服務支援哪類翻譯？", options: ["文本、文件、網頁", "僅文字檔", "僅音檔", "僅影像檔"], answer: 0, explanation: "它可以翻譯各種文本格式。" },
+      { id: 146, topic: "電腦視覺", question: "如果您想要識別照片中某人是否正在微笑，您應該使用？", options: ["Face API", "Computer Vision (OCR)", "Custom Vision", "Video Indexer"], answer: 0, explanation: "Face API 擅長提取面部特徵（笑容屬性）。" },
+      { id: 147, topic: "機器學習", question: "什麼是特徵 (Feature)？", options: ["輸入變量", "預測目標", "訓練誤差", "模型版本"], answer: 0, explanation: "特徵是數據集中用來做預測的獨立變量。" },
+      { id: 148, topic: "對話式 AI", question: "聊天機器人中的意圖 (Intent) 代表？", options: ["用戶想要執行的動作", "用戶的具體姓名", "系統的回應速度", "伺服器的位置"], answer: 0, explanation: "意圖是識別用戶語句背後的目的。" },
+      { id: 149, topic: "Azure AI", question: "哪項服務能自動將手寫發票轉錄為 Excel 數據？", options: ["Document Intelligence", "Search", "Translator", "Video Indexer"], answer: 0, explanation: "它具備專門針對表單的結構化提取能力。" },
+      { id: 150, topic: "負責任的 AI", question: "確保醫療診斷模型在極端少數病例中也能正常運作，體現了？", options: ["可靠性與安全性", "公平性", "透明度", "問責制"], answer: 0, explanation: "系統在極端情況下的韌性是可靠性的重要指標。" }
+    ];
+
+    const questionsPart4 = [
+      { id: 151, topic: "自然語言處理", question: "哪項服務可以用於識別非結構化文本中的個人身分資訊 (PII)，例如電話號碼或地址？", options: ["Language Service (PII Detection)", "Translator", "Speech Service", "Content Moderator"], answer: 0, explanation: "Language 服務中的 PII 偵測可識別並遮蓋敏感的個人資訊。" },
+      { id: 152, topic: "自然語言處理", question: "「情感分析」服務會對文本中的每句話回傳什麼樣的標籤？", options: ["Positive, Negative, Neutral, Mixed", "True, False", "Categorical, Numerical", "High, Medium, Low"], answer: 0, explanation: "情感分析會根據句子內容的情緒極性回傳這四種標籤之一。" },
+      { id: 153, topic: "自然語言處理", question: "您想知道一篇文章中最能代表其主旨的單詞或詞組。應使用哪項功能？", options: ["關鍵短語提取 (Key Phrase Extraction)", "實體連結", "語言檢測", "情緒分析"], answer: 0, explanation: "關鍵短語提取可以找出文檔中的核心詞彙。" },
+      { id: 154, topic: "自然語言處理", question: "實體連結 (Entity Linking) 的作用是？", options: ["識別實體並連結至知識庫（如 Wikipedia）", "將兩句話合併在一起", "翻譯特定單字", "將文字轉為音訊"], answer: 0, explanation: "實體連結不僅識別實體，還能將其與外部知識庫條目關聯以消除歧義。" },
+      { id: 155, topic: "自然語言處理", question: "要判斷一個句子中「Venus」是指行星還是羅馬女神，這屬於哪項技術的應用？", options: ["實體連結 (Entity Linking)", "情感分析", "翻譯", "語音識別"], answer: 0, explanation: "透過上下文關聯到正確的知識庫條目，從而解決多義詞問題。" },
+      { id: 156, topic: "自然語言處理", question: "CLU (對話語言理解) 中的「意圖 (Intents)」是指？", options: ["用戶想要執行的具體動作或目的", "用戶語句中提到的日期或地點", "伺服器的運行狀態", "數據的版本"], answer: 0, explanation: "意圖代表了用戶說這句話的目的，例如「查詢天氣」。" },
+      { id: 157, topic: "自然語言處理", question: "在 CLU 模型中，「實體 (Entities)」的作用是？", options: ["提供意圖相關的具體細節參數", "代表句子的情緒傾向", "定義翻譯的目標語言", "計算詞彙量"], answer: 0, explanation: "實體提供具體資訊，如地點「台北」、時間「明天」。" },
+      { id: 158, topic: "自然語言處理", question: "如果您希望模型能識別「打開[廚房]的[燈]」，[廚房]和[燈]應被標記為？", options: ["實體 (Entities)", "意圖 (Intents)", "語句 (Utterances)", "特徵 (Features)"], answer: 0, explanation: "這些是意圖中的變動參數，屬於實體。" },
+      { id: 159, topic: "自然語言處理", question: "Language Studio 是用來做什麼的？", options: ["可視化開發與測試語言相關服務的工具", "儲存原始數據的數據庫", "寫程式的編輯器", "播放影片的插件"], answer: 0, explanation: "Language Studio 是 Azure 提供的一個圖形化介面，用於測試和訓練語言服務模型。" },
+      { id: 160, topic: "自然語言處理", question: "翻譯服務中的「自動檢測」功能可以？", options: ["自動識別源語言並翻譯成目標語言", "自動修復語法錯誤", "自動生成摘要", "自動讀出文字"], answer: 0, explanation: "翻譯器可以自動識別輸入文字的語言種類。" },
+      { id: 161, topic: "語音服務", question: "將人類語音實時轉換成文字，稱為？", options: ["語音轉文字 (Speech-to-Text)", "文字轉語音", "語音翻譯", "說話者識別"], answer: 0, explanation: "這也稱為語音識別 (Speech Recognition)。" },
+      { id: 162, topic: "語音服務", question: "「文字轉語音 (Text-to-Speech)」的主要用途是？", options: ["讓應用程式能夠開口說話", "將錄音檔轉為文稿", "翻譯口說語言", "識別誰在講話"], answer: 0, explanation: "這也稱為語音合成 (Speech Synthesis)。" },
+      { id: 163, topic: "語音服務", question: "神經文字轉語音 (Neural TTS) 比起傳統 TTS 的優點是？", options: ["音質更自然、更像真人", "運算速度更快", "不需要網路連線", "支援的語言較少"], answer: 0, explanation: "神經 TTS 使用深度學習技術，生成語調起伏更自然的語音。" },
+      { id: 164, topic: "語音服務", question: "在通話中心應用中，用於確認「這是不是特定客戶的聲音」的技術是？", options: ["說話者識別 (Speaker Recognition)", "語音識別", "翻譯", "情感分析"], answer: 0, explanation: "說話者識別用於辨識個人的聲紋特徵。" },
+      { id: 165, topic: "語音服務", question: "如果您想為視障人士朗讀電子書，應使用？", options: ["文字轉語音 (TTS)", "語音轉文字", "物體檢測", "實體連結"], answer: 0, explanation: "將文字轉化為聲音輸出。" },
+      { id: 166, topic: "自然語言處理", question: "Language 服務中的「自定義文字分類」適合用於？", options: ["將合約自動分類為：法規、租賃、人事", "檢測圖片顏色", "識別語音情感", "計算數據庫行數"], answer: 0, explanation: "自定義分類允許用戶定義自己的類別標籤來分類文檔。" },
+      { id: 167, topic: "自然語言處理", question: "什麼是「Orchestration workflow (編排工作流)」？", options: ["用於將用戶請求導向至最合適的服務（如 CLU 或問答）", "一種繪圖軟體", "數據庫備份工具", "硬體維修流程"], answer: 0, explanation: "編排工作流可根據用戶意圖，在多個語言模型之間進行切換和協調。" },
+      { id: 168, topic: "自然語言處理", question: "在情感分析中，如果一段文字的情感分數為 0.99，通常代表？", options: ["非常正面", "非常負面", "中性", "數據錯誤"], answer: 0, explanation: "分數越接近 1 代表正面程度越高。" },
+      { id: 169, topic: "語音服務", question: "要處理嘈雜環境下的語音識別，可以使用哪項技術來優化效果？", options: ["自定義語音 (Custom Speech)", "標準語音", "OCR", "Translator"], answer: 0, explanation: "Custom Speech 允許您使用特定環境或專有名詞數據進行微調。" },
+      { id: 170, topic: "負責任的 AI", question: "設計 AI 語音助理時，應告知用戶這不是真人在對話。這屬於？", options: ["透明度 (Transparency)", "公平性", "問責制", "可靠性"], answer: 0, explanation: "揭示系統的非人類屬性是透明度的體現。" },
+      { id: 171, topic: "Azure AI 服務", question: "想要建立一個多語種的全球客服中心，核心應結合？", options: ["Speech + Language + Translator", "Vision + Face", "ML + SQL", "Functions + Storage"], answer: 0, explanation: "這三者結合可以處理語音輸入、理解意圖並進行翻譯。" },
+      { id: 172, topic: "自然語言處理", question: "在 NLP 中，「語句 (Utterances)」是指？", options: ["用戶輸入的具體文本內容", "系統的返回代碼", "數據庫中的列名", "訓練模型的時間"], answer: 0, explanation: "語句是模型需要解析的原始輸入文字。" },
+      { id: 173, topic: "自然語言處理", question: "如果要對長篇法律文稿進行關鍵摘要提取，應使用？", options: ["Summarization (摘要功能)", "Entity Recognition", "Translation", "OCR"], answer: 0, explanation: "摘要功能可以將長文濃縮成精華點。" },
+      { id: 174, topic: "自然語言處理", question: "識別文本中的「組織、時間、人物、地理位置」等標記的過程是？", options: ["命名實體識別 (NER)", "情感分析", "翻譯", "拼寫檢查"], answer: 0, explanation: "NER 是 NLP 的基礎任務之一，用於識別特定類別的實體。" },
+      { id: 175, topic: "內容審核", question: "哪項功能可以用於檢測並遮蓋文本中的仇恨言論或冒犯性內容？", options: ["Content Safety (舊稱 Content Moderator)", "Computer Vision", "Custom Vision", "Personalizer"], answer: 0, explanation: "Content Safety 專注於安全性審核。" },
+      { id: 176, topic: "對話式 AI", question: "問答服務 (Question Answering) 的輸入通常是？", options: ["FAQ 文檔、URL、手冊", "影片檔", "SQL 數據庫", "地理坐標"], answer: 0, explanation: "它可以從半結構化數據源中提取知識對。" },
+      { id: 177, topic: "對話式 AI", question: "「Chit-chat」在問答服務中代表？", options: ["閒聊性質的對話庫（如打招呼）", "專業術語表", "數據報表", "用戶的姓名代號"], answer: 0, explanation: "閒聊庫讓機器人聽起來更具親和力且能處理非業務問題。" },
+      { id: 178, topic: "Azure ML", question: "在訓練 NLP 模型時，將單詞轉換為數值向量的技術稱為？", options: ["詞嵌入 (Word Embeddings)", "OCR", "數據清洗", "模型部署"], answer: 0, explanation: "機器只能處理數字，詞嵌入將語言特徵轉化為數值空間。" },
+      { id: 179, topic: "負責任的 AI", question: "如果一個語言翻譯模型在翻譯「醫生」時總是預設為男性，這體現了？", options: ["數據偏差 (Data Bias)", "代碼邏輯錯誤", "硬體延遲", "網路問題"], answer: 0, explanation: "這反映了訓練數據中存在的社會偏見。" },
+      { id: 180, topic: "自然語言處理", question: "在 Language 服務中，識別「Apple」是指公司還是水果，這屬於？", options: ["實體連結 (Entity Linking)", "情感分析", "關鍵短語提取", "文本分類"], answer: 0, explanation: "實體連結透過上下文消除歧義。" },
+      { id: 181, topic: "自然語言處理", question: "Translator 支援「跨語言搜索」嗎？", options: ["支援，透過翻譯查詢詞與結果", "不支援", "僅支援英文", "僅支援圖片內容"], answer: 0, explanation: "它可以協助將用戶查詢翻譯後搜尋，並將結果翻譯回用戶語言。" },
+      { id: 182, topic: "語音服務", question: "在即時通訊中，將一個人的語音實時翻譯後用另一種語音播報，屬於？", options: ["語音翻譯 (Speech Translation)", "OCR", "影像分析", "內容安全性"], answer: 0, explanation: "語音翻譯整合了 STT、MT 和 TTS 三項技術。" },
+      { id: 183, topic: "負責任的 AI", question: "在設計對話式 AI 時，若系統無法回答問題，應提供轉接真人的選項。這符合？", options: ["問責制 (Accountability)", "公平性", "透明度", "隱私"], answer: 0, explanation: "問責制要求系統在失靈時具備備援機制，確保用戶需求得到解決。" },
+      { id: 184, topic: "電腦視覺與 NLP", question: "您掃描了一張手寫菜單，並想將其內容翻譯成日文。需要結合？", options: ["OCR + Translator", "Face + Language", "Object Detection + Speech", "ML + SQL"], answer: 0, explanation: "先由 OCR 提取文字，再由翻譯服務轉換語言。" },
+      { id: 185, topic: "語音服務", question: "語音識別 (STT) 的「發音評估」功能主要用於？", options: ["語言學習應用，評估朗讀準確度", "識別誰在講話", "音量控制", "檢測噪音"], answer: 0, explanation: "它可以為朗讀者的發音、流利度、完整度評分。" },
+      { id: 186, topic: "自然語言處理", question: "語言識別 (Language Detection) 能識別多少種語言？", options: ["100 多種", "僅 10 種", "僅 3 種", "無限多種"], answer: 0, explanation: "Azure 語言服務支援涵蓋全球大部分主要語言。" },
+      { id: 187, topic: "自然語言處理", question: "情感分析中的「意見探勘 (Opinion Mining)」可以？", options: ["找出具體評價對象（如：食物）與其情緒的關聯", "翻譯整篇文章", "識別地標", "計算單詞頻率"], answer: 0, explanation: "它可以深入分析如「這間餐廳的[食物]很好吃，但[服務]很慢」。" },
+      { id: 188, topic: "自然語言處理", question: "自定義回答 (Custom Question Answering) 取代了舊有的哪項服務？", options: ["QnA Maker", "LUIS", "Translator", "Video Indexer"], answer: 0, explanation: "它是 QnA Maker 的下一代整合版。" },
+      { id: 189, topic: "語音服務", question: "說話者驗證 (Speaker Verification) 與說話者辨識 (Speaker Identification) 的區別在於？", options: ["驗證是 1:1 比對，辨識是 1:N 搜尋", "兩者完全相同", "驗證不需要聲音", "辨識僅限文字"], answer: 0, explanation: "驗證是確認身份，辨識是在群體中找出是誰。" },
+      { id: 190, topic: "自然語言處理", question: "命名實體識別 (NER) 中，「Quantity」類別可能包含？", options: ["重量、百分比、序數", "人名", "電子郵件", "公司名稱"], answer: 0, explanation: "數量實體包含各類數值資訊。" },
+      { id: 191, topic: "對話式 AI", question: "在使用 Bot Service 時，哪種工具可以用來本地調試機器人對話？", options: ["Bot Framework Emulator", "Excel", "PowerPoint", "Azure Portal"], answer: 0, explanation: "Emulator 是專用的本地測試環境。" },
+      { id: 192, topic: "負責任的 AI", question: "當對話機器人收集用戶隱私資訊時，必須確保數據傳輸加密。這符合？", options: ["隱私與安全性", "公平性", "透明度", "問責制"], answer: 0, explanation: "確保用戶數據不被竊取是安全性的核心。" },
+      { id: 193, topic: "語音服務", question: "語音轉文字支援「短語列表 (Phrase Lists)」的作用是？", options: ["提高特定專有名詞的識別率", "縮小數據庫", "翻譯文字", "改變語速"], answer: 0, explanation: "透過提示常見詞彙，降低識別錯誤。" },
+      { id: 194, topic: "對話式 AI", question: "聊天機器人的「知識庫 (Knowledge Base)」是指？", options: ["儲存問答對或對話邏輯的集合", "雲端硬碟空間", "伺服器硬體規格", "用戶的名單"], answer: 0, explanation: "它是機器人回答問題的資訊來源。" },
+      { id: 195, topic: "自然語言處理", question: "要開發一個支援多種語言的問答機器人，最推薦的做法是？", options: ["啟用問答服務的多語言功能", "為每種語言建立獨立伺服器", "手動寫死翻譯", "只支援英文"], answer: 0, explanation: "Azure 問答服務支援在單一資源中處理多種語言。" },
+      { id: 196, topic: "語音服務", question: "Azure 語音服務中，哪種定價層支援 F0 (免費)？", options: ["Free (F0)", "Standard (S0)", "Premium", "Enterprise"], answer: 0, explanation: "Azure 為大多數服務提供免費的基本額度。" },
+      { id: 197, topic: "自然語言處理", question: "下列哪項不是 Azure 語言服務的功能？", options: ["影像分割 (Image Segmentation)", "情感分析", "文本摘要", "實體識別"], answer: 0, explanation: "影像分割是電腦視覺的功能。" },
+      { id: 198, topic: "語音服務", question: "將文字轉換為「像特定情景（如新聞、廣告）」的語氣，這稱為？", options: ["說話樣式 (Speaking Styles)", "音量控制", "拼寫修正", "OCR"], answer: 0, explanation: "神經語音支援多種預設風格（如新聞播報、溫柔、生氣）。" },
+      { id: 199, topic: "負責任的 AI", question: "提供給用戶「這段語音是由 AI 生成的」標記，這體現了？", options: ["透明度 (Transparency)", "包容性", "公平性", "問責制"], answer: 0, explanation: "這避免了深度偽造 (Deepfake) 導致的誤導。" },
+      { id: 200, topic: "語音服務", question: "哪種協議常用於向語音服務發送流式音訊數據？", options: ["WebSocket", "HTTP GET", "FTP", "SMTP"], answer: 0, explanation: "WebSocket 支援雙向低延遲的音訊流傳輸。" }
+    ];
+
+    const questionsPart5 = [
+      { id: 201, topic: "文檔智能", question: "Document Intelligence 中的「通用文件 (General Documents)」模型可以提取什麼？", options: ["文字、表格、鍵值對和選框", "僅人臉", "影片摘要", "地理坐標"], answer: 0, explanation: "通用模型可以處理無特定結構但包含有價值資訊的各類文件。" },
+      { id: 202, topic: "文檔智能", question: "要處理特定格式（如保險單或合約）的文檔提取，最推薦的做法是？", options: ["建立自定義模型 (Custom Model)", "使用 OCR 功能", "使用 Image Tagging", "手動輸入"], answer: 0, explanation: "自定義模型可以透過標註少量樣本來學習提取特定欄位。" },
+      { id: 203, topic: "文檔智能", question: "哪種預置模型 (Prebuilt Model) 適合用於讀取餐館帳單並提取總金額和稅金？", options: ["Receipt 模型", "ID 模型", "Invoices 模型", "Business Card 模型"], answer: 0, explanation: "Receipt 模型專門針對零售和餐飲收據優化。" },
+      { id: 204, topic: "文檔智能", question: "您有一堆名片需要數字化。應使用哪項功能？", options: ["Business Card 預置模型", "OCR", "臉部辨識", "情感分析"], answer: 0, explanation: "Business Card 模型可自動提取姓名、電話、職稱等資訊。" },
+      { id: 205, topic: "知識採礦", question: "Azure AI Search 中的「搜尋索引 (Search Index)」是指？", options: ["可供全文檢索的數據存儲結構", "數據庫的原始備份", "一張 Excel 表格", "網站的原始碼"], answer: 0, explanation: "索引是經過處理、適合快速檢索的數據集合。" },
+      { id: 206, topic: "知識採礦", question: "「AI 技能集 (AI Skillset)」中的「語言翻譯技能」可以用來？", options: ["在索引過程中將非英文文本翻譯後建立索引", "翻譯整個搜尋引擎介面", "將圖片變為文字", "播放語音"], answer: 0, explanation: "技能集可以在數據進入索引前進行 AI 處理（富化）。" },
+      { id: 207, topic: "知識採礦", question: "哪種技能可用於在掃描的 PDF 檔案中建立全文索引？", options: ["OCR 技能", "情感分析技能", "地標識別技能", "語言檢測技能"], answer: 0, explanation: "OCR 技能將 PDF 影像中的文字提取出來，使其可被搜尋。" },
+      { id: 208, topic: "對話式 AI", question: "Bot Service 中，用戶說的「Hi, I'd like to book a flight」被稱為？", options: ["語句 (Utterance)", "意圖 (Intent)", "實體 (Entity)", "頻道 (Channel)"], answer: 0, explanation: "這是用戶輸入的原始句子內容。" },
+      { id: 209, topic: "對話式 AI", question: "Bot Service 可以通過「Direct Line」與下列哪項整合？", options: ["自定義移動應用程式或網站", "僅 Outlook", "僅 Teams", "僅 Excel"], answer: 0, explanation: "Direct Line API 讓您可以將機器人嵌入任何自定義前端。" },
+      { id: 210, topic: "對話式 AI", question: "一個好的聊天機器人應該在用戶遇到困難時？", options: ["主動引導或提供人工服務轉接", "直接關閉對話", "重複同樣的錯誤訊息", "無視用戶"], answer: 0, explanation: "這是設計對話式 AI 的最佳實踐。" },
+      { id: 211, topic: "對話式 AI", question: "哪項服務提供了將 QnA Maker 與 LUIS 結合的統一開發入口？", options: ["Azure Bot Service / Bot Framework", "Azure ML", "SQL Server", "Storage Account"], answer: 0, explanation: "Bot Service 負責管理與協調不同後端 AI 服務與前端頻道的連接。" },
+      { id: 212, topic: "個人化服務", question: "Personalizer 服務基於哪種機器學習原理？", options: ["強化學習 (Reinforcement Learning)", "監督式學習", "非監督式學習", "深度學習"], answer: 0, explanation: "它透過與用戶互動獲得獎勵 (Reward) 分數來優化排名模型。" },
+      { id: 213, topic: "內容安全性", question: "Azure AI Content Safety 中的「自殘 (Self-harm)」類別旨在檢測？", options: ["描述或鼓勵自殘行為的內容", "關於烹飪的內容", "關於理財的內容", "關於天氣的內容"], answer: 0, explanation: "它是為了確保 AI 應用程式的安全性與合規性。" },
+      { id: 214, topic: "文檔智能", question: "提取身份證件 (IDs) 模型目前支援哪些證件類型？", options: ["護照、駕照等全球身分證件", "僅圖書證", "僅學生證", "僅員工證"], answer: 0, explanation: "它預置了多種主流身分證件的識別能力。" },
+      { id: 215, topic: "知識採礦", question: "「投影 (Projections)」在 AI 搜尋中代表？", options: ["將富化後的數據存儲到知識庫 (Knowledge Store) 中", "將圖片投影到螢幕", "縮放數據集", "刪除數據"], answer: 0, explanation: "知識庫投影允許您將 AI 分析結果保存為表格或 JSON 以供後續分析。" },
+      { id: 216, topic: "對話式 AI", question: "如果您的機器人需要存取用戶的日曆，它應該？", options: ["請求用戶授權 (OAuth)", "直接駭入系統", "不需要權限", "向用戶索取帳號密碼"], answer: 0, explanation: "安全性是 Bot 設計的重要環節，應使用標準授權流程。" },
+      { id: 217, topic: "自然語言處理", question: "哪項功能可以用於檢測一段對話中是否存在「諷刺」意味？", options: ["情感分析 (進階版)", "翻譯", "OCR", "實體識別"], answer: 0, explanation: "情感分析可以捕捉語言中的微妙情緒與負面指標。" },
+      { id: 218, topic: "負責任的 AI", question: "避免 AI 機器人模仿用戶的歧視性語言。這體現了？", options: ["問責制與可靠性", "透明度", "公平性", "隱私"], answer: 0, explanation: "系統必須具備防範惡意誘導和保持安全輸出的能力。" },
+      { id: 219, topic: "對話式 AI", question: "「語境 (Context)」在對話中的重要性是？", options: ["讓機器人記得前幾句話，從而進行連貫對話", "增加網路延遲", "降低準確度", "讓數據庫變大"], answer: 0, explanation: "良好的語境管理能大幅提升對話的自然度。" },
+      { id: 220, topic: "文檔智能", question: "Layout 模型的作用是？", options: ["提取文本行、選擇標記和表格結構", "檢測人臉表情", "翻譯文本", "情感分析"], answer: 0, explanation: "Layout 專注於解析文檔的物理布局和基本結構。" },
+      { id: 221, topic: "知識採礦", question: "Azure AI Search 的「分詞器 (Tokenizer)」作用是？", options: ["將句子切分為獨立的詞彙以建立索引", "合併多個文檔", "計算文件大小", "備份數據庫"], answer: 0, explanation: "分詞是全文檢索的重要步驟。" },
+      { id: 222, topic: "對話式 AI", question: "Bot Service 的「頻率限制 (Throttling)」是指？", options: ["限制單位時間內的 API 請求次數以保護服務", "限制語句長度", "限制用戶年齡", "限制儲存空間"], answer: 0, explanation: "這是為了確保服務的可用性與公平使用。" },
+      { id: 223, topic: "負責任的 AI", question: "設計 AI 系統時，應確保用戶能夠隨時停止與 AI 的對話。這體現了？", options: ["透明度與控制權", "公平性", "可靠性", "問責制"], answer: 0, explanation: "尊重用戶意願與提供退出機制是負責的表現。" },
+      { id: 224, topic: "文檔智能", question: "提取發票 (Invoices) 數據時，常見提取的欄位有？", options: ["InvoiceID, AmountDue, MerchantName", "人臉坐標", "網頁連結", "影片標籤"], answer: 0, explanation: "這些是商務發票中的核心關鍵欄位。" },
+      { id: 225, topic: "知識採礦", question: "搜尋索引中的「評分配置文件 (Scoring Profiles)」的作用是？", options: ["調整搜尋結果的排名權重", "對用戶進行打分", "計算搜尋成本", "限制用戶存取"], answer: 0, explanation: "它可以根據日期、位置或熱度讓某些結果顯示在前方。" },
+      { id: 226, topic: "負責任的 AI", question: "在內容審核中，檢測「仇恨言論 (Hate Speech)」是為了？", options: ["保護用戶免受網路暴力與騷擾", "增加廣告收入", "提高下載量", "減少流量"], answer: 0, explanation: "安全性與可靠性是 AI 系統運行的前提。" },
+      { id: 227, topic: "對話式 AI", question: "機器人的「多輪對話 (Multi-turn conversation)」是指？", options: ["需要多個來回才能完成一個任務或意圖", "一次性回答所有問題", "多個用戶同時說話", "不回應用戶"], answer: 0, explanation: "這在填寫表單或訂票場景中非常常見。" },
+      { id: 228, topic: "自然語言處理", question: "識別文檔中包含的法律條款引用，這屬於哪項進階 NLP 應用？", options: ["自定義實體識別", "情感分析", "翻譯", "語音轉文字"], answer: 0, explanation: "透過自定義 NER，可以識別特定領域的專用實體。" },
+      { id: 229, topic: "知識採礦", question: "Azure AI Search 的「豐富化管線 (Enrichment Pipeline)」流程是？", options: ["導入 -> 富化 (AI) -> 索引", "索引 -> 導入 -> 富化", "富化 -> 索引 -> 導入", "導入 -> 索引"], answer: 0, explanation: "先獲取原始數據，經過 AI 處理後再存入索引。" },
+      { id: 230, topic: "對話式 AI", question: "在 Bot 中整合「地圖服務」能讓機器人？", options: ["提供用戶位置相關的資訊（如最近的門市）", "翻譯地名", "檢測路徑顏色", "播放導航語音"], answer: 0, explanation: "這豐富了機器人的實用性與功能。" },
+      { id: 231, topic: "文檔智能", question: "Document Intelligence 支援哪些檔案格式？", options: ["PDF, JPEG, PNG, BMP, TIFF, DOCX, XLSX, PPTX", "僅 TXT", "僅 MP4", "僅 SQL"], answer: 0, explanation: "它支援絕大多數主流的商用文檔與影像格式。" },
+      { id: 232, topic: "負責任的 AI", question: "當 AI 內容安全服務檢測到高度風險內容時，應？", options: ["立即封鎖內容並通知管理員", "無視風險", "對外公開內容", "刪除所有用戶"], answer: 0, explanation: "安全性回應是系統防護的關鍵。" },
+      { id: 233, topic: "對話式 AI", question: "Bot Service 支援的 SDK 程式語言包括？", options: ["C#, JavaScript, Python, Java", "僅 HTML", "僅 SQL", "僅 CSS"], answer: 0, explanation: "它提供豐富的開發包供不同語言背景的開發者使用。" },
+      { id: 234, topic: "知識採礦", question: "搜尋服務中的「同義詞對照表 (Synonym Maps)」作用是？", options: ["讓搜尋「手機」時也能找出包含「移動電話」的結果", "翻譯單字", "檢測拼寫錯誤", "減少儲存量"], answer: 0, explanation: "這提高了搜尋的召回率與靈活性。" },
+      { id: 235, topic: "對話式 AI", question: "一個機器人的「人格 (Persona)」設計主要影響？", options: ["回話的語氣、風格與一致性", "硬體配置", "網路帶寬", "代碼行數"], answer: 0, explanation: "這能讓機器人與用戶建立更好的互動體驗。" },
+      { id: 236, topic: "負責任的 AI", question: "在設計推薦系統時，不應強制用戶接受特定內容。這體現了？", options: ["用戶自主權與公平性", "問責制", "安全性", "可靠性"], answer: 0, explanation: "尊重用戶選擇是倫理考量的一部分。" },
+      { id: 237, topic: "對話式 AI", question: "「斷句 (Endpointing)」在語音對話機器人中代表？", options: ["判斷用戶何時說完話並準備回應", "停止伺服器", "刪除一段文字", "翻譯語句"], answer: 0, explanation: "這對語音互動的流暢度至關重要。" },
+      { id: 238, topic: "知識採礦", question: "搜尋索引中的「欄位屬性」包含？", options: ["可搜尋、可過濾、可排序、可 Facetable", "顏色、重量、長度", "姓名、電話", "檔案大小"], answer: 0, explanation: "屬性決定了用戶能對該欄位執行哪些操作。" },
+      { id: 239, topic: "對話式 AI", question: "Bot Service 的「狀態管理 (State Management)」是指？", options: ["儲存用戶對話中的暫時性資訊（如已選餐點）", "監控伺服器 CPU 狀態", "檢查網路連接", "備份數據庫"], answer: 0, explanation: "這讓對話具備記憶性。" },
+      { id: 240, topic: "文檔智能", question: "提取醫療保險卡數據，應使用？", options: ["Health Insurance Card 預置模型", "OCR", "圖像分類", "情感分析"], answer: 0, explanation: "這是針對特定文件類型的優化模型。" },
+      { id: 241, topic: "對話式 AI", question: "設計機器人時，應告知用戶哪些是它能做的，哪些是不能做的。符合？", options: ["透明度 (Transparency)", "公平性", "可靠性", "問責制"], answer: 0, explanation: "設置正確的預期可以提升用戶滿意度。" },
+      { id: 242, topic: "內容安全性", question: "Content Safety 支援哪些模態的審核？", options: ["文本和圖像", "僅文字", "僅音訊", "僅影片"], answer: 0, explanation: "它保護 AI 系統免受惡意文字和影像的影響。" },
+      { id: 243, topic: "知識採礦", question: "在 Azure AI Search 中使用 OCR 技能後，圖片中的文字會變為？", options: ["可索引的純文本", "另一張圖片", "音訊檔", "影片檔"], answer: 0, explanation: "這使得影像內容可以被全文檢索。" },
+      { id: 244, topic: "對話式 AI", question: "Bot Service 中整合「翻譯器」能讓？", options: ["機器人即時支援不同語言的用戶", "機器人運行更快", "機器人外觀變漂亮", "機器人不需要儲存空間"], answer: 0, explanation: "多語言支援能極大擴展用戶群體。" },
+      { id: 245, topic: "負責任的 AI", question: "在進行人臉辨識開發時，應先獲得用戶的同意。這符合？", options: ["隱私與安全性 (Privacy and Security)", "公平性", "透明度", "問責制"], answer: 0, explanation: "數據收集必須合法且經過授權。" },
+      { id: 246, topic: "知識採礦", question: "Azure AI Search 支援連接的數據源包括？", options: ["Blob Storage, SQL Database, Cosmos DB", "僅本地硬碟", "僅紙本文件", "僅手機記憶體"], answer: 0, explanation: "它與 Azure 生態系統深度整合。" },
+      { id: 247, topic: "文檔智能", question: "從大量的報稅表格中自動提取數值數據，這屬於？", options: ["文檔富化與自動化處理", "情感分析", "翻譯", "語音識別"], answer: 0, explanation: "這大幅節省了人工錄入成本。" },
+      { id: 248, topic: "對話式 AI", question: "機器人的「故障處理 (Error Handling)」是指？", options: ["當機器人不理解用戶時，給出得體的引導回應", "關閉伺服器", "格式化硬碟", "報警"], answer: 0, explanation: "良好的失敗體驗能減少用戶的挫折感。" },
+      { id: 249, topic: "內容安全性", question: "「Jailbreak 檢測」在內容安全中的作用是？", options: ["識別用戶試圖誘導 AI 繞過安全過濾器的行為", "檢測手機是否越獄", "檢測網路速度", "檢測電量"], answer: 0, explanation: "這在生成式 AI 安全防護中尤為重要。" },
+      { id: 250, topic: "知識採礦", question: "Azure AI Search 的「全文檢索」是基於？", options: ["Lucene 查詢語法", "SQL 查詢", "Excel 篩選", "自然語言對話"], answer: 0, explanation: "它繼承了強大的開源搜尋引擎核心能力。" }
+    ];
+
+    const questionsPart6 = [
+      { id: 251, topic: "生成式 AI", question: "Azure OpenAI 服務的主要特點是？", options: ["整合了 OpenAI 的先進模型並提供企業級的安全與管理", "不需要任何訂閱即可使用", "僅提供圖片生成", "模型不需要訓練數據"], answer: 0, explanation: "Azure 版 OpenAI 提供了資料隱私、VNET 和身份驗證等企業功能。" },
+      { id: 252, topic: "生成式 AI", question: "哪種模型最適合用於「撰寫電子郵件或編寫代碼」？", options: ["GPT 系列 (如 GPT-4)", "DALL-E", "Whisper", "ResNet"], answer: 0, explanation: "GPT 是強大的文本生成模型。" },
+      { id: 253, topic: "生成式 AI", question: "DALL-E 模型的主要功能是？", options: ["根據文字提示生成影像", "將語音轉為文字", "翻譯文本", "預測股票"], answer: 0, explanation: "DALL-E 是專注於文字到影像生成的模型。" },
+      { id: 254, topic: "生成式 AI", question: "在 OpenAI 中，什麼是「提示 (Prompt)」？", options: ["提供給模型的輸入指令或文本", "模型的輸出結果", "一種程式語言", "伺服器的名稱"], answer: 0, explanation: "提示是引導模型產生輸出的基礎。" },
+      { id: 255, topic: "生成式 AI", question: "什麼是「少樣本學習 (Few-shot learning)」？", options: ["在提示中提供幾個範例來引導模型", "完全不提供範例", "模型只需要訓練一秒鐘", "數據集非常小"], answer: 0, explanation: "這是一種提示工程技術。" },
+      { id: 256, topic: "生成式 AI", question: "「Token」在語言模型中是指？", options: ["模型處理文本的基本單位（如單詞或字符片段）", "一種加密貨幣", "API 的金鑰", "伺服器的序號"], answer: 0, explanation: "通常 1,000 個 Token 約等於 750 個英文單字。" },
+      { id: 257, topic: "負責任的 AI", question: "在使用生成式 AI 時，為內容加上「由 AI 生成」的水印，符合？", options: ["透明度 (Transparency)", "公平性", "問責制", "可靠性"], answer: 0, explanation: "這讓用戶知道內容的來源。" },
+      { id: 258, topic: "生成式 AI", question: "Azure OpenAI 中的「內容過濾器 (Content Filters)」作用是？", options: ["自動攔截有害的輸入或輸出內容", "減少 Token 消耗", "增加模型速度", "備份數據"], answer: 0, explanation: "這是為了防止模型產生有害、暴力或偏見內容。" },
+      { id: 259, topic: "生成式 AI", question: "什麼是「基礎模型 (Foundation Models)」？", options: ["在大規模數據上訓練過、可應用於多種任務的通用模型", "簡單的小模型", "開源的模型", "僅限內用的模型"], answer: 0, explanation: "GPT 系列即是典型的基礎模型。" },
+      { id: 260, topic: "生成式 AI", question: "Azure OpenAI 與 OpenAI (官方) 的主要區別在於？", options: ["Azure 版由 Microsoft 託管，符合更高的法規合規與安全性要求", "模型完全不同", "Azure 版比較慢", "OpenAI 官方是免費的"], answer: 0, explanation: "Azure 提供了企業級的 SLA 和安全防護。" },
+      { id: 261, topic: "生成式 AI", question: "如果您想讓模型只根據「您公司的手冊」來回答問題，應使用？", options: ["擷取增強生成 (RAG)", "重新訓練整個模型", "只用 GPT-3", "刪除模型"], answer: 0, explanation: "RAG 讓模型結合外部私有知識庫進行回答。" },
+      { id: 262, topic: "負責任的 AI", question: "在生成式 AI 中，防止模型產生「偽造新聞」體現了？", options: ["可靠性與安全性", "問責制", "透明度", "公平性"], answer: 0, explanation: "這是確保系統輸出資訊準確度的重要部分。" },
+      { id: 263, topic: "生成式 AI", question: "「溫度 (Temperature)」參數在 OpenAI 中控制？", options: ["輸出的隨機性與創造力", "伺服器的溫度", "模型的大小", " Token 的數量"], answer: 0, explanation: "較高溫度會讓輸出更具創意，較低溫度則更穩定且可預測。" },
+      { id: 264, topic: "生成式 AI", question: "「Top P」參數的作用是？", options: ["透過概率閾值過濾候選詞彙，控制輸出的多樣性", "控制模型層數", "控制數據集大小", "控制成本"], answer: 0, explanation: "它與 Temperature 一樣用於調整輸出的隨機性。" },
+      { id: 265, topic: "生成式 AI", question: "GPT 模型是基於哪種架構開發的？", options: ["Transformer", "CNN", "RNN", "LSTM"], answer: 0, explanation: "Transformer 是現代大型語言模型的基石。" },
+      { id: 266, topic: "生成式 AI", question: "要將長篇會議記錄轉換為一段短摘要，應使用 GPT 的？", options: ["摘要功能 (Summarization)", "代碼生成", "圖片生成", "翻譯"], answer: 0, explanation: "這是 GPT 的強項之一。" },
+      { id: 267, topic: "生成式 AI", question: "在 Azure OpenAI 中，「模型部署」是指？", options: ["將特定版本的模型實例化以供 API 調用", "刪除代碼", "安裝 Windows", "升級記憶體"], answer: 0, explanation: "您需要先部署一個模型（如 gpt-35-turbo）才能使用它。" },
+      { id: 268, topic: "負責任的 AI", question: "如果生成的影像中包含受版權保護的人物，開發者應考慮？", options: ["版權風險與公平使用原則", "直接發布", "無視風險", "刪除所有圖片"], answer: 0, explanation: "生成式 AI 的法律與倫理考量非常重要。" },
+      { id: 269, topic: "生成式 AI", question: "什麼是「大語言模型 (LLM)」？", options: ["具有數十億參數、能理解並生成語言的深度學習模型", "體積很大的電腦", "有很多語言的數據庫", "說話很大聲的模型"], answer: 0, explanation: "參數規模是 LLM「強大」的關鍵。" },
+      { id: 270, topic: "生成式 AI", question: "在提示中加入「一步一步思考」以提高邏輯推理能力，這稱為？", options: ["思維鏈 (Chain of Thought) 提示", "少樣本提示", "零樣本提示", "負向提示"], answer: 0, explanation: "這能引導模型顯式展示其推理過程。" },
+      { id: 271, topic: "綜合場景", question: "您的公司需要自動分類上萬封客服郵件的情緒，應選？", options: ["Language Service (Sentiment Analysis)", "Custom Vision", "Azure ML Designer", "Face API"], answer: 0, explanation: "這是情感分析的標準應用場景。" },
+      { id: 272, topic: "綜合場景", question: "開發一個能辨識商店中商品是否缺貨的系統，應選？", options: ["Custom Vision (Object Detection)", "Speech Service", "Translator", "Personalizer"], answer: 0, explanation: "物體檢測可以用於識別特定商品的存在。" },
+      { id: 273, topic: "綜合場景", question: "需要將語音指令轉換為家電操作命令，應結合？", options: ["Speech (STT) + Language (CLU)", "OCR + SQL", "Vision + Storage", "Face + Search"], answer: 0, explanation: "STT 轉文字，CLU 理解意圖。" },
+      { id: 274, topic: "負責任的 AI", question: "確保 AI 招聘系統對殘疾候選人沒有歧視，這屬於？", options: ["包容性與公平性", "透明度", "問責制", "安全性"], answer: 0, explanation: "這兩項原則共同確保系統對所有人的公正性。" },
+      { id: 275, topic: "綜合場景", question: "如果您想要從數百萬份掃描的文件中找到特定關鍵字，應使用？", options: ["Azure AI Search (附帶 OCR 技能)", "Azure Functions", "Power BI", "Notepad++"], answer: 0, explanation: "AI 搜尋能處理非結構化影像並使其可搜索。" },
+      { id: 276, topic: "負責任的 AI", question: "向用戶揭示「您正在與機器人對話」，符合？", options: ["透明度 (Transparency)", "問責制", "可靠性", "公平性"], answer: 0, explanation: "避免用戶將 AI 誤認為真人。" },
+      { id: 277, topic: "綜合場景", question: "想要建立一個能讀取手寫處方的應用，應選？", options: ["Document Intelligence (OCR)", "Sentiment Analysis", "Speech Service", "Custom Vision"], answer: 0, explanation: "提取文字內容。" },
+      { id: 278, topic: "機器學習基礎", question: "「驗證數據集 (Validation Set)」的作用是？", options: ["在訓練過程中調整模型參數與防止過擬合", "作為最終考卷", "刪除數據", "儲存結果"], answer: 0, explanation: "它介於訓練集和測試集之間，用於優化模型。" },
+      { id: 279, topic: "綜合場景", question: "識別影片中某人出現時的心情變化，應結合？", options: ["Video Indexer + Face API (情感屬性)", "Translator", "OCR", "Search"], answer: 0, explanation: "利用影片分析工具提取臉部屬性。" },
+      { id: 280, topic: "負責任的 AI", question: "保護用於訓練 AI 的用戶個人數據不被洩露，體現了？", options: ["隱私與安全性", "問責制", "透明度", "公平性"], answer: 0, explanation: "隱私保護是負責任 AI 的核心原則。" },
+      { id: 281, topic: "生成式 AI", question: "在 OpenAI 中，「System Message」的作用是？", options: ["定義模型的角色、行為準則和背景知識", "系統錯誤訊息", "用戶的輸入內容", "伺服器的日誌"], answer: 0, explanation: "系統訊息為模型的整個對話設定框架。" },
+      { id: 282, topic: "生成式 AI", question: "為什麼要限制「Max Tokens」？", options: ["控制成本和輸出長度", "提高準確度", "模型限制", "網路速度"], answer: 0, explanation: "Token 直接關乎計費與生成的時間。" },
+      { id: 283, topic: "綜合場景", question: "預測工廠設備何時會發生故障以進行預防性維護，這屬於？", options: ["回歸 (Regression) 或 異常檢測", "聚類", "影像分類", "語音識別"], answer: 0, explanation: "這通常是預測數值（剩餘壽命）或偵測異常。" },
+      { id: 284, topic: "負責任的 AI", question: "誰應對 AI 系統造成的意外傷害承擔問責責任？", options: ["開發商或運營商 (Accountability)", "終端用戶", "數據供應商", "AI 本身"], answer: 0, explanation: "人或組織必須為 AI 的結果負責。" },
+      { id: 285, topic: "生成式 AI", question: "使用 GPT-4 進行代碼糾錯，這展示了其哪種能力？", options: ["推理與邏輯處理", "圖片生成", "語音轉換", "硬體維護"], answer: 0, explanation: "LLM 具備極強的程式語言理解與處理能力。" },
+      { id: 286, topic: "綜合場景", question: "如果您想一次呼叫就能存取視覺、語言、語音，應建立哪種資源？", options: ["Azure AI Services (多服務資源)", "Azure ML", "Storage Account", "Cosmos DB"], answer: 0, explanation: "多服務資源簡化了整合工作。" },
+      { id: 287, topic: "負責任的 AI", question: "設計 AI 應用程序時，應確保數據的獲取符合道德規範。體現了？", options: ["公平性與隱私", "成本效能", "網路速度", "硬體壽命"], answer: 0, explanation: "道德與合規是開發者的責任。" },
+      { id: 288, topic: "電腦視覺", question: "Azure Face 服務中，「驗證 (Verification)」是指？", options: ["1:1 比對兩張臉是否為同一人", "在群體中找出是誰", "計算人臉數量", "檢測笑容"], answer: 0, explanation: "驗證通常用於登錄等身份認證場景。" },
+      { id: 289, topic: "自然語言處理", question: "想要建立一個能回答關於「公司特定流程」的聊天機器人，知識來源應是？", options: ["公司內部的 FAQ 或 流程手冊", "Wikipedia", "Google Search", "隨機聊天內容"], answer: 0, explanation: "這保證了機器人回答的專業性與相關性。" },
+      { id: 290, topic: "語音服務", question: "語音轉文字的「即時字幕」功能可用於？", options: ["為線上直播或會議提供實時文字顯示", "翻譯影像", "識別名人", "生成摘要"], answer: 0, explanation: "這極大提升了會議的包容性與可及性。" },
+      { id: 291, topic: "負責任的 AI", question: "提供「為什麼這個廣告會推薦給我」的選項，體現了？", options: ["透明度 (Transparency)", "公平性", "問責制", "安全性"], answer: 0, explanation: "透明度讓用戶了解推薦邏輯。" },
+      { id: 292, topic: "生成式 AI", question: "哪種技術能解決 LLM 知識截止日期的問題？", options: ["擷取增強生成 (RAG) 結合搜尋", "增加模型參數", "重新訓練模型", "換一個新電腦"], answer: 0, explanation: "RAG 可以動態獲取最新的網路或私有資訊。" },
+      { id: 293, topic: "綜合場景", question: "識別交通監視器中「車牌號碼」並進行記錄，應選？", options: ["Computer Vision (OCR)", "Face API", "Custom Vision (分類)", "Translator"], answer: 0, explanation: "OCR 提取影像中的字元。" },
+      { id: 294, topic: "負責任的 AI", question: "確保所有種族在使用臉部辨識系統時都有相似的錯誤率。這體現了？", options: ["公平性 (Fairness)", "透明度", "安全性", "問責制"], answer: 0, explanation: "公平性要求系統不對特定群體產生性能差異。" },
+      { id: 295, topic: "綜合場景", question: "建立一個能自動總結會議摘要並翻譯成五種語言的應用，應結合？", options: ["Summarization + Translator", "OCR + Face", "ML + Search", "Bot + Speech"], answer: 0, explanation: "先摘要，後翻譯。" },
+      { id: 296, topic: "機器學習基礎", question: "「監督式學習」與「非監督式學習」的最大區別是？", options: ["是否有已標記的標籤 (Labels)", "是否需要數據", "是否需要電腦", "是否需要網路"], answer: 0, explanation: "監督式學習有明確的正確答案引導訓練。" },
+      { id: 297, topic: "對話式 AI", question: "一個機器人的「意圖」識別率太低，應如何改善？", options: ["增加更多樣化的範例語句並重新訓練", "換一個新域名", "增加伺服器記憶體", "更換背景顏色"], answer: 0, explanation: "數據質量直接影響 NLP 模型的準確度。" },
+      { id: 298, topic: "負責任的 AI", question: "向利益相關者提交「AI 影響評估」報告。這屬於？", options: ["問責制 (Accountability)", "公平性", "透明度", "隱私"], answer: 0, explanation: "評估與記錄潛在風險是問責制的具體執行。" },
+      { id: 299, topic: "生成式 AI", question: "GPT-4 模型比 GPT-3.5 的顯著提升在於？", options: ["更強的推理能力、多模態支援與安全性", "僅僅是速度變快", "變成了免費版", "不再需要網路"], answer: 0, explanation: "GPT-4 在各項邏輯基準測試中表現更佳。" },
+      { id: 300, topic: "綜合場景", question: "分析公司內部通訊軟件的情緒，以監測團隊士氣，這屬於？", options: ["情感分析 (Sentiment Analysis)", "語音翻譯", "物體檢測", "OCR"], answer: 0, explanation: "從文本中量化情緒趨勢。" },
+      { id: 301, topic: "負責任的 AI", question: "在設計 AI 系統時，應提供用戶更正錯誤個人資訊的途徑。符合？", options: ["隱私與控制權", "公平性", "可靠性", "透明度"], answer: 0, explanation: "數據隱私不僅是保護，也包括數據的維護權。" },
+      { id: 302, topic: "Azure AI", question: "Azure AI Studio 是一個？", options: ["開發、評估與部署生成式 AI 解決方案的統一平台", "繪圖軟體", "數據存儲服務", "代碼版本管理系統"], answer: 0, explanation: "它是 Azure 最新推出的生成式 AI 一站式開發平台。" },
+      { id: 303, topic: "綜合場景", question: "最後一題：完成 AI-900 考試後，您獲得的認證名稱是？", options: ["Microsoft Certified: Azure AI Fundamentals", "Azure Solutions Architect", "Data Scientist Associate", "AI Engineer Associate"], answer: 0, explanation: "恭喜您完成所有 303 題練習！" }
+    ];
+
+    const sections = [
+      { id: 1, range: "1 - 50 題", title: "基礎與負責任 AI", icon: "shield-check", color: "blue", data: questionsPart1 },
+      { id: 2, range: "51 - 100 題", title: "機器學習工作流", icon: "brain", color: "indigo", data: questionsPart2 },
+      { id: 3, range: "101 - 150 題", title: "電腦視覺深度練習", icon: "layout", color: "purple", data: questionsPart3 },
+      { id: 4, range: "151 - 200 題", title: "自然語言處理實戰", icon: "zap", color: "pink", data: questionsPart4 },
+      { id: 5, range: "201 - 250 題", title: "知識採礦與對話式 AI", icon: "book-open", color: "orange", data: questionsPart5 },
+      { id: 6, range: "251 - 303 題", title: "生成式 AI 與綜合場景", icon: "check-circle", color: "emerald", data: questionsPart6 },
+    ];
+
+    // ==========================================
+    // 2. 狀態管理 (State Management)
+    // ==========================================
+    let state = {
+      screen: 'home', // 'home', 'quiz', 'result'
+      sectionId: null,
+      quizData: [],
+      currentIndex: 0,
+      selectedOption: null,
+      showAnswer: false,
+      score: 0,
+      answers: [], // true/false array
+      showMap: false,
+      aiExplanation: null,
+      isAiLoading: false,
+      studyGuide: null,
+      isGuideLoading: false
+    };
+
+    function setState(newState) {
+      state = { ...state, ...newState };
+      render();
+    }
+
+    // ==========================================
+    // 3. Gemini API 邏輯
+    // ==========================================
+    const apiKey = ""; // 執行環境會自動提供 API Key
+
+    async function callGemini(prompt) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }]
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let i = 0; i <= delays.length; i++) {
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) throw new Error(`API Error: ${response.status}`);
+          const data = await response.json();
+          return data.candidates[0].content.parts[0].text;
+        } catch (error) {
+          if (i === delays.length) return "抱歉，AI 目前無法回應，請稍後再試。";
+          await new Promise(resolve => setTimeout(resolve, delays[i]));
+        }
+      }
+    }
+
+    // 洗牌演算法
+    function shuffleQuestions(qs) {
+      return qs.map(q => {
+        let optionsWithIndex = q.options.map((opt, i) => ({ text: opt, isCorrect: i === q.answer }));
+        for (let i = optionsWithIndex.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [optionsWithIndex[i], optionsWithIndex[j]] = [optionsWithIndex[j], optionsWithIndex[i]];
+        }
+        const newAnswerIndex = optionsWithIndex.findIndex(o => o.isCorrect);
+        return { ...q, options: optionsWithIndex.map(o => o.text), answer: newAnswerIndex };
+      });
+    }
+
+    // ==========================================
+    // 4. 事件處理函數 (綁定到 window)
+    // ==========================================
+    window.appActions = {
+      startQuiz: (id) => {
+        const section = sections.find(s => s.id === id);
+        if (section && section.data.length > 0) {
+          setState({
+            screen: 'quiz',
+            sectionId: id,
+            quizData: shuffleQuestions(section.data),
+            currentIndex: 0,
+            selectedOption: null,
+            showAnswer: false,
+            score: 0,
+            answers: Array(section.data.length).fill(null),
+            aiExplanation: null,
+            studyGuide: null
+          });
+        }
+      },
+      handleOptionClick: (index) => {
+        if (state.showAnswer) return;
+        const isCorrect = index === state.quizData[state.currentIndex].answer;
+        const newAnswers = [...state.answers];
+        newAnswers[state.currentIndex] = isCorrect;
+        
+        setState({
+          selectedOption: index,
+          showAnswer: true,
+          answers: newAnswers,
+          score: state.score + (isCorrect ? 1 : 0)
+        });
+      },
+      nextQuestion: () => {
+        if (state.currentIndex < state.quizData.length - 1) {
+          setState({
+            currentIndex: state.currentIndex + 1,
+            selectedOption: null,
+            showAnswer: false,
+            aiExplanation: null // 切換題目重置 AI 解釋
+          });
+        } else {
+          setState({ screen: 'result' });
+        }
+      },
+      jumpToQuestion: (index) => {
+        setState({
+          currentIndex: index,
+          selectedOption: null,
+          showAnswer: false,
+          showMap: false,
+          aiExplanation: null
+        });
+      },
+      toggleMap: (show) => setState({ showMap: show }),
+      goHome: () => setState({ screen: 'home' }),
+      handleAskAI: async () => {
+        setState({ isAiLoading: true });
+        const q = state.quizData[state.currentIndex];
+        const prompt = `
+          我正在準備 AI-900 考試。請像一位有耐心的家教，用繁體中文解釋這個題目。
+          題目：${q.question}
+          正確答案：${q.options[q.answer]}
+          主題：${q.topic}
+          原始解析：${q.explanation}
+          請提供：1. 簡單易懂的比喻。2. 為什麼其他選項是錯的。3. 一個好記的口訣或關鍵字。
+        `;
+        const response = await callGemini(prompt);
+        setState({ aiExplanation: response, isAiLoading: false });
+      },
+      generateStudyGuide: async () => {
+        setState({ isGuideLoading: true });
+        const sectionInfo = sections.find(s => s.id === state.sectionId);
+        const wrongTopics = state.quizData.filter((q, i) => state.answers[i] === false).map(q => q.topic);
+        const uniqueTopics = [...new Set(wrongTopics)].join("、");
+
+        const prompt = `
+          我剛完成了 AI-900 的 ${sectionInfo.title} 測驗。
+          總分：${state.score}/${state.quizData.length}。
+          答錯的主題包含：${uniqueTopics || "無（全對）"}。
+          請為我生成一份繁體中文的「重點複習指南」：
+          1. 針對答錯最多的主題提供核心概念複習。
+          2. 若全對，提供進階應用案例。
+          3. 給予鼓勵。
+          請用清楚的列點呈現。
+        `;
+        const response = await callGemini(prompt);
+        setState({ studyGuide: response, isGuideLoading: false });
+      }
+    };
+
+    // ==========================================
+    // 5. 畫面渲染邏輯
+    // ==========================================
+    function renderHome() {
+      const cards = sections.map(section => `
+        <button onclick="window.appActions.startQuiz(${section.id})" class="group bg-white rounded-3xl shadow-sm border border-slate-200 p-8 hover:shadow-xl hover:-translate-y-2 transition-all text-left relative overflow-hidden animate-zoom-in">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-${section.color}-500 opacity-5 -mr-8 -mt-8 rounded-full group-hover:scale-150 transition-transform"></div>
+          <div class="w-14 h-14 bg-${section.color}-500 text-white rounded-2xl flex items-center justify-center mb-6 shadow-lg">
+            <i data-lucide="${section.icon}" class="w-7 h-7"></i>
+          </div>
+          <h3 class="text-sm font-black text-slate-400 uppercase tracking-widest mb-1">${section.range}</h3>
+          <h2 class="text-2xl font-bold text-slate-800 mb-4">${section.title}</h2>
+          <div class="flex items-center text-blue-600 font-bold group-hover:translate-x-2 transition-transform">
+            開始練習 <span class="ml-2">→</span>
+          </div>
+          <div class="mt-4 text-xs text-slate-400 font-medium">包含 ${section.data.length} 題</div>
+        </button>
+      `).join('');
+
+      return `
+        <div class="flex flex-col min-h-screen">
+          <header class="bg-white py-12 px-6 text-center border-b animate-slide-in">
+            <h1 class="text-4xl md:text-5xl font-black text-slate-800 mb-4 tracking-tight">
+              AI-900 <span class="text-blue-600">全方位題庫系統</span>
+            </h1>
+            <p class="text-slate-500 text-lg max-w-2xl mx-auto">
+              整合 303 道精選試題 • 智慧隨機選項 • <span class="text-purple-600 font-bold">✨ Gemini AI 助教加持</span>
+            </p>
+          </header>
+          <main class="flex-grow max-w-6xl mx-auto p-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${cards}
+          </main>
+          <footer class="py-8 text-center text-slate-400 text-sm border-t bg-white">
+            <p>© 2026 Microsoft Certified: Azure AI Fundamentals 備考系統</p>
+          </footer>
+        </div>
+      `;
+    }
+
+    function renderQuiz() {
+      const q = state.quizData[state.currentIndex];
+      const sectionInfo = sections.find(s => s.id === state.sectionId);
+      const color = sectionInfo.color;
+
+      const optionsHtml = q.options.map((opt, idx) => {
+        let style = "border-slate-200 hover:border-blue-400 hover:bg-blue-50";
+        let icon = "";
+        if (state.showAnswer) {
+          if (idx === q.answer) {
+            style = "border-green-500 bg-green-50 text-green-700 ring-4 ring-green-100";
+            icon = `<i data-lucide="check-circle-2" class="w-5 h-5"></i>`;
+          } else if (idx === state.selectedOption) {
+            style = "border-red-400 bg-red-50 text-red-700";
+            icon = `<i data-lucide="x-circle" class="w-5 h-5"></i>`;
+          } else {
+            style = "border-slate-100 opacity-40";
+          }
+        }
+        return `
+          <button onclick="window.appActions.handleOptionClick(${idx})" ${state.showAnswer ? 'disabled' : ''} class="w-full p-4 md:p-5 text-left rounded-2xl border-2 font-semibold transition-all flex items-center justify-between group ${style}">
+            <span>${opt}</span>
+            ${icon}
+          </button>
+        `;
+      }).join('');
+
+      let explanationHtml = "";
+      if (state.showAnswer) {
+        let aiSection = "";
+        if (!state.aiExplanation) {
+          aiSection = `
+            <button onclick="window.appActions.handleAskAI()" ${state.isAiLoading ? 'disabled' : ''} class="flex items-center gap-2 text-xs font-bold text-purple-600 bg-purple-50 hover:bg-purple-100 px-4 py-2 rounded-lg transition-colors border border-purple-200">
+              <i data-lucide="${state.isAiLoading ? 'loader-2' : 'sparkles'}" class="w-3 h-3 ${state.isAiLoading ? 'animate-spin' : ''}"></i>
+              ${state.isAiLoading ? "AI 正在思考..." : "✨ 看不懂？請 AI 助教詳解"}
+            </button>
+          `;
+        } else {
+          aiSection = `
+            <div class="mt-4 p-4 bg-purple-50 rounded-xl border border-purple-100 text-sm text-slate-700 leading-relaxed animate-fade-in markdown-body">
+              <div class="font-bold text-purple-700 mb-2 flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4"></i> AI 助教筆記：
+              </div>
+              <div class="whitespace-pre-line">${state.aiExplanation}</div>
+            </div>
+          `;
+        }
+
+        explanationHtml = `
+          <div class="px-8 py-6 bg-slate-50 border-t border-slate-100 animate-slide-in">
+            <div class="flex items-center gap-2 text-slate-700 font-black text-sm mb-2">
+              <i data-lucide="lightbulb" class="w-4 h-4 text-yellow-500"></i> 考點解析
+            </div>
+            <p class="text-slate-600 text-sm leading-relaxed font-medium mb-4">${q.explanation}</p>
+            ${aiSection}
+          </div>
+        `;
+      }
+
+      let mapModalHtml = "";
+      if (state.showMap) {
+        const gridBtns = state.quizData.map((_, idx) => {
+          let btnStyle = "bg-slate-50 text-slate-400";
+          if (idx === state.currentIndex) btnStyle = `ring-2 ring-offset-2 ring-${color}-500 text-${color}-600 bg-white`;
+          else if (state.answers[idx] === true) btnStyle = "bg-green-500 text-white";
+          else if (state.answers[idx] === false) btnStyle = "bg-red-500 text-white";
+          
+          return `<button onclick="window.appActions.jumpToQuestion(${idx})" class="aspect-square rounded-lg font-bold text-xs transition-all flex items-center justify-center ${btnStyle}">${idx + 1}</button>`;
+        }).join('');
+
+        mapModalHtml = `
+          <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
+            <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-zoom-in">
+              <div class="p-6 border-b flex justify-between items-center">
+                <h3 class="font-black text-lg text-slate-800 uppercase tracking-tight">題目地圖</h3>
+                <button onclick="window.appActions.toggleMap(false)" class="p-2 hover:bg-slate-100 rounded-full">
+                  <i data-lucide="x" class="w-5 h-5 text-slate-400"></i>
+                </button>
+              </div>
+              <div class="p-6 grid grid-cols-5 md:grid-cols-10 gap-2 max-h-[60vh] overflow-y-auto">
+                ${gridBtns}
+              </div>
+              <div class="p-4 bg-slate-50 text-[10px] text-slate-400 font-bold flex gap-4 justify-center uppercase border-t">
+                <div class="flex items-center gap-1"><div class="w-2 h-2 rounded-full bg-green-500"></div> 答對</div>
+                <div class="flex items-center gap-1"><div class="w-2 h-2 rounded-full bg-red-500"></div> 答錯</div>
+                <div class="flex items-center gap-1"><div class="w-2 h-2 rounded-full border border-slate-400"></div> 目前</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="flex flex-col min-h-screen">
+          <header class="bg-white border-b px-6 py-4 sticky top-0 z-30 shadow-sm flex items-center justify-between">
+            <div class="flex flex-col">
+              <h1 class="text-lg font-black text-slate-800 tracking-tight flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-${color}-500"></span>
+                ${sectionInfo.title}
+              </h1>
+              <div class="flex items-center gap-2 mt-1">
+                <span class="text-[10px] font-bold text-slate-400 uppercase">進度: ${state.currentIndex + 1} / ${state.quizData.length}</span>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="window.appActions.goHome()" class="p-2 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors" title="回到首頁">
+                <i data-lucide="home" class="w-6 h-6"></i>
+              </button>
+              <button onclick="window.appActions.toggleMap(true)" class="p-2 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors" title="題目地圖">
+                <i data-lucide="grid" class="w-6 h-6"></i>
+              </button>
+            </div>
+          </header>
+
+          <main class="flex-grow flex items-center justify-center p-4 md:p-8 animate-fade-in">
+            <div class="max-w-2xl w-full">
+              <div class="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+                <div class="px-8 pt-8">
+                  <span class="inline-block px-3 py-1 rounded-full bg-${color}-50 text-${color}-600 text-[10px] font-black uppercase tracking-widest mb-4">
+                    ${q.topic}
+                  </span>
+                  <h2 class="text-xl md:text-2xl font-bold text-slate-800 leading-snug">${q.question}</h2>
+                </div>
+                <div class="p-8 space-y-3">
+                  ${optionsHtml}
+                </div>
+                ${explanationHtml}
+              </div>
+
+              <div class="mt-8 flex gap-4">
+                <button onclick="window.appActions.jumpToQuestion(${state.currentIndex - 1})" ${state.currentIndex === 0 ? 'disabled' : ''} class="flex-1 bg-white border border-slate-200 text-slate-600 py-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-slate-50 transition-all disabled:opacity-30">
+                  <i data-lucide="chevron-left" class="w-5 h-5"></i> 上一題
+                </button>
+                <button onclick="window.appActions.nextQuestion()" ${!state.showAnswer ? 'disabled' : ''} class="flex-[2] bg-${color}-500 text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-all disabled:bg-slate-200 disabled:text-slate-400 shadow-lg">
+                  ${state.currentIndex === state.quizData.length - 1 ? '查看結果' : '下一題'} <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+              </div>
+            </div>
+          </main>
+          ${mapModalHtml}
+        </div>
+      `;
+    }
+
+    function renderResult() {
+      const percentage = Math.round((state.score / state.quizData.length) * 100);
+      const sectionInfo = sections.find(s => s.id === state.sectionId);
+      
+      let feedback = "";
+      let awardColor = "text-slate-300";
+      if (percentage >= 90) { feedback = "太強了！您已經準備好上考場了！"; awardColor = "text-yellow-500"; }
+      else if (percentage >= 70) { feedback = "很棒！再複習一下錯題就完美了。"; awardColor = "text-yellow-500"; }
+      else { feedback = "加油！多練習幾次，搞懂觀念最重要。"; }
+
+      let studyGuideHtml = "";
+      if (!state.studyGuide) {
+        studyGuideHtml = `
+          <button onclick="window.appActions.generateStudyGuide()" ${state.isGuideLoading ? 'disabled' : ''} class="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white p-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-all shadow-md disabled:opacity-50">
+            <i data-lucide="${state.isGuideLoading ? 'loader-2' : 'sparkles'}" class="w-5 h-5 ${state.isGuideLoading ? 'animate-spin' : ''}"></i>
+            ${state.isGuideLoading ? "正在分析您的弱點..." : "✨ 生成 AI 弱點複習指南"}
+          </button>
+        `;
+      } else {
+        studyGuideHtml = `
+          <div class="bg-purple-50 border border-purple-100 rounded-xl p-6 animate-slide-in text-left">
+            <div class="flex items-center gap-2 text-purple-700 font-bold mb-3 border-b border-purple-200 pb-2">
+              <i data-lucide="file-text" class="w-5 h-5"></i> 您的專屬複習計畫
+            </div>
+            <div class="markdown-body text-slate-700 text-sm whitespace-pre-line">${state.studyGuide}</div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+          <div class="bg-white rounded-3xl shadow-2xl p-8 max-w-2xl w-full text-center border border-slate-100 animate-zoom-in overflow-hidden">
+            <i data-lucide="award" class="w-20 h-20 mx-auto mb-4 ${awardColor}"></i>
+            <h1 class="text-3xl font-black text-slate-800 mb-2">測驗結算</h1>
+            <p class="text-slate-500 mb-6 text-lg">${sectionInfo.title}</p>
+            
+            <div class="bg-${sectionInfo.color}-500 text-white rounded-3xl p-6 mb-6 shadow-xl">
+              <div class="text-sm opacity-80 uppercase tracking-widest mb-1">最終得分</div>
+              <div class="text-6xl font-black tracking-tighter">${percentage}%</div>
+              <div class="mt-2 text-white/90 font-medium">答對 ${state.score} / ${state.quizData.length} 題</div>
+            </div>
+            
+            <p class="text-slate-600 font-bold mb-6">${feedback}</p>
+
+            <div class="mb-8">
+              ${studyGuideHtml}
+            </div>
+
+            <div class="flex gap-4">
+              <button onclick="window.appActions.goHome()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 py-4 rounded-xl font-bold transition-all">
+                回到首頁
+              </button>
+              <button onclick="window.appActions.startQuiz(${state.sectionId})" class="flex-1 bg-slate-800 hover:bg-black text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all">
+                <i data-lucide="rotate-ccw" class="w-5 h-5"></i> 再測一次
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      if (state.screen === 'home') app.innerHTML = renderHome();
+      else if (state.screen === 'quiz') app.innerHTML = renderQuiz();
+      else if (state.screen === 'result') app.innerHTML = renderResult();
+      
+      // Initialize Lucide icons for dynamically added HTML
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    // 初始化應用程式
+    render();
+  </script>
+</body>
+</html>
